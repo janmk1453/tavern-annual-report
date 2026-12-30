@@ -25,35 +25,49 @@ function makeMenuItem() {
   return item;
 }
 
+// 只在值真正变化时写 DOM：MutationObserver 会监听整个 body，重复写文本节点会造成死循环
+function toggleClassIfChanged(el, name, on) {
+  if (el.classList.contains(name) !== !!on) el.classList.toggle(name, !!on);
+}
+
+function setAttrIfChanged(el, name, value) {
+  if (value === null || value === undefined) {
+    if (el.hasAttribute(name)) el.removeAttribute(name);
+  } else if (el.getAttribute(name) !== String(value)) {
+    el.setAttribute(name, String(value));
+  }
+}
+
 function syncUpdateUi() {
   const block = document.getElementById(SETTINGS_ID);
   const btn = document.getElementById(UPDATE_BTN_ID);
   if (!block || !btn) return;
   const show = !!pendingUpdate;
-  block.classList.toggle("has-update", show);
-  btn.hidden = !show;
-  btn.disabled = updatePhase === "updating";
-  btn.classList.toggle("is-busy", updatePhase === "updating");
-  btn.classList.toggle("is-failed", updatePhase === "failed");
+  const busy = updatePhase === "updating";
+  toggleClassIfChanged(block, "has-update", show);
+  if (btn.hidden !== !show) btn.hidden = !show;
+  if (btn.disabled !== busy) btn.disabled = busy;
+  toggleClassIfChanged(btn, "is-busy", busy);
+  toggleClassIfChanged(btn, "is-failed", updatePhase === "failed");
   if (!show) {
-    btn.textContent = "更新";
-    btn.removeAttribute("title");
-    btn.removeAttribute("aria-busy");
+    if (btn.textContent !== "更新") btn.textContent = "更新";
+    setAttrIfChanged(btn, "title", null);
+    setAttrIfChanged(btn, "aria-busy", null);
     return;
   }
   const short = pendingUpdate.commit ? pendingUpdate.commit.slice(0, 7) : "";
-  if (updatePhase === "updating") {
-    btn.textContent = "更新中…";
-    btn.title = "正在从 main 拉取最新版本";
-    btn.setAttribute("aria-busy", "true");
+  if (busy) {
+    if (btn.textContent !== "更新中…") btn.textContent = "更新中…";
+    setAttrIfChanged(btn, "title", "正在从 main 拉取最新版本");
+    setAttrIfChanged(btn, "aria-busy", "true");
   } else if (updatePhase === "failed") {
-    btn.textContent = "更新失败，重试";
-    btn.title = "更新没有成功，点击重试";
-    btn.removeAttribute("aria-busy");
+    if (btn.textContent !== "更新失败，重试") btn.textContent = "更新失败，重试";
+    setAttrIfChanged(btn, "title", "更新没有成功，点击重试");
+    setAttrIfChanged(btn, "aria-busy", null);
   } else {
-    btn.textContent = "更新";
-    btn.title = "发现 main 分支新版本" + (short ? "（当前 " + short + "）" : "") + "，点击更新并刷新";
-    btn.removeAttribute("aria-busy");
+    if (btn.textContent !== "更新") btn.textContent = "更新";
+    setAttrIfChanged(btn, "title", "发现 main 分支新版本" + (short ? "（当前 " + short + "）" : "") + "，点击更新并刷新");
+    setAttrIfChanged(btn, "aria-busy", null);
   }
 }
 
@@ -134,7 +148,9 @@ function boot() {
     if (tries > 60) window.clearInterval(timer);
   }, 500);
   try {
-    const obs = new MutationObserver(() => ensureUI());
+    const obs = new MutationObserver(() => {
+      if (!document.getElementById(MENU_ID) || !document.getElementById(SETTINGS_ID)) ensureUI();
+    });
     obs.observe(document.body, { childList: true, subtree: true });
     window.setTimeout(() => obs.disconnect(), 30000);
   } catch (e) {}
