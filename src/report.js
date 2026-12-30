@@ -274,6 +274,8 @@ function render(overlay, report) {
     if (dot) { goTo(Number(dot.dataset.i) || 0); return; }
     const planet = t.closest(".ar-planet");
     if (planet) { showPlanet(overlay, report, Number(planet.dataset.idx) || 0); return; }
+    const wordBtn = t.closest(".ar-word");
+    if (wordBtn) { pickWord(overlay, wordBtn); return; }
     if (t.closest("#ar-share")) { shareCard(report); return; }
     if (t.closest("#ar-finish")) { closeReport(); return; }
   };
@@ -293,6 +295,44 @@ function showPlanet(overlay, report, idx) {
     <span>常用模型：${topModels}</span>`;
   overlay.querySelectorAll(".ar-planet").forEach((p) => p.classList.remove("is-on"));
   overlay.querySelectorAll(".ar-planet").forEach((p) => { if (Number(p.dataset.idx) === idx) p.classList.add("is-on"); });
+}
+
+let wordAnim = 0;
+
+function pickWord(overlay, btn) {
+  const cloud = overlay.querySelector("#ar-wordcloud");
+  const readout = overlay.querySelector("#ar-word-readout");
+  if (!cloud || !readout) return;
+  const word = btn.dataset.word || btn.textContent || "";
+  const count = Number(btn.dataset.count) || 0;
+  const max = Number(cloud.dataset.max) || count || 1;
+  cloud.classList.add("has-pick");
+  cloud.querySelectorAll(".ar-word.is-picked").forEach((el) => el.classList.remove("is-picked"));
+  btn.classList.add("is-picked");
+  readout.classList.remove("is-pop");
+  void readout.offsetWidth;
+  readout.innerHTML = `
+    <span class="ar-word-pick">「${esc(word)}」</span>
+    <span class="ar-word-count"><b class="ar-word-num">0</b><span>次</span></span>
+    <span class="ar-word-meter"><i></i></span>`;
+  readout.classList.add("is-pop");
+  const numEl = readout.querySelector(".ar-word-num");
+  const meter = readout.querySelector(".ar-word-meter i");
+  const token = ++wordAnim;
+  const start = (typeof performance !== "undefined" ? performance.now() : Date.now());
+  const dur = 560;
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  const step = (now) => {
+    if (token !== wordAnim || !document.body.contains(readout)) return;
+    const p = Math.min(1, (now - start) / dur);
+    if (numEl) numEl.textContent = fmtInt(Math.round(count * ease(p)));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(step);
+  else if (numEl) numEl.textContent = fmtInt(count);
+  if (meter) {
+    requestAnimationFrame(() => { meter.style.width = Math.max(6, Math.round((count / max) * 100)) + "%"; });
+  }
 }
 
 function statBox(value, label, hint) {
@@ -349,7 +389,6 @@ function pUniverse(r) {
   const rows = rest.map((c) => ({ label: c.name, value: c.messages, display: fmtInt(c.messages) + " 条", sub: esc(c.days + " 天 · 占 " + pctText(percent(c.messages, total))) }));
   const tags = r.tags.slice(0, 8).map((t) => `<span class="ar-tag">${esc(t.tag)}</span>`).join("");
   return pageShell("universe", `
-    <div class="ar-kicker">P1 · 宇宙星图</div>
     <div class="ar-visual ar-visual-galaxy">${galaxySvg(r.characters)}</div>
     <div class="ar-galaxy-tip" id="ar-planet-tip">点击任意星球</div>
     <h2 class="ar-h2">${hero ? esc(hero.name) : ""}<small>这一年最亮的一颗星球</small></h2>
@@ -365,7 +404,6 @@ function pSwipe(r) {
   const rows = bySwipes.slice(0, 3).map((c) => ({ label: c.name, value: c.swipes, display: fmtInt(c.swipes) + " 次", sub: esc("重选率 " + pctText(percent(c.swipes, c.messages))) }));
   const branches = branchSvg(Math.max(8, Math.min(24, Math.round(Math.log10(Math.max(10, t.swipes)) * 9))));
   return pageShell("swipe", `
-    <div class="ar-kicker">P2 · 世界线重选</div>
     <h2 class="ar-h2">你重选了 <em>${fmtInt(t.swipes)}</em> 次世界线</h2>
     <div class="ar-visual ar-visual-branches">${branches}</div>
     ${pills([pctText(percent(t.swipeMessages, t.charMessages)) + " 的回复被重选过", bySwipes[0] ? esc(bySwipes[0].name) + " 被重选最多" : ""])}
@@ -375,7 +413,6 @@ function pSwipe(r) {
 
 function pTime(r) {
   return pageShell("time", `
-    <div class="ar-kicker">P3 · 穿越时刻表</div>
     <h2 class="ar-h2">你活跃了 <em>${fmtInt(r.activeDays)}</em> 天</h2>
     <div class="ar-card">
       <div class="ar-card-title">${r.year} 年 · 每一天</div>
@@ -398,7 +435,6 @@ function pModels(r) {
   const rows = list.slice(0, 3).map((m) => ({ label: m.name, value: m.messages, display: pctText(percent(m.messages, total)), sub: esc(fmtInt(m.messages) + " 条") }));
   const apiPills = r.apis.slice(0, 4).map((a) => `<span class="ar-pill">${esc(a.name)}</span>`).join("");
   return pageShell("models", `
-    <div class="ar-kicker">P4 · 造物主引擎</div>
     <h2 class="ar-h2">你召唤过 <em>${fmtInt(r.models.length)}</em> 位造物主引擎</h2>
     ${list.length ? `<div class="ar-visual ar-visual-donut">${donutSvg(items, fmtInt(r.models.length), "种模型")}</div>` : ""}
     ${pills(["模型信息覆盖 " + pctText(r.coverage.model * 100), r.apis.length ? "接入来源 " + r.apis.length + " 个" : ""])}
@@ -411,11 +447,10 @@ function pTokens(r) {
   const avg = t.tokenMessages ? Math.round(t.tokens / t.tokenMessages) : 0;
   const cacheOk = t.promptTokens > 0;
   return pageShell("tokens", `
-    <div class="ar-kicker">P5 · 世界能量</div>
     <h2 class="ar-h2">你消耗了 <em>${fmtCompact(t.tokens)}</em> 点世界能量</h2>
     <div class="ar-visual ar-visual-ring">${cacheOk ? ringHtml(r.cacheRate) : `<div class="ar-ring ar-ring-empty">—</div>`}</div>
     ${pills(["平均 " + fmtInt(avg) + " / 条回复", "token 覆盖 " + pctText(percent(t.tokenMessages, t.messages)), cacheOk ? "缓存命中 " + pctText(r.cacheRate * 100) : ""])}
-    <p class="ar-lead">${cacheOk ? fmtCompact(t.cachedTokens) + " / " + fmtCompact(t.promptTokens) + " 输入 tokens 来自缓存——同样的上下文，第二次读几乎是免费的。" : "没有 prompt_cache 数据（仅 TauriTavern 会写入），所以能量回收率无从计算。"}</p>`);
+    <p class="ar-lead">世界能量就是 token：酒馆替你记下的上下文读写量估算（每条回复的 extra.token_count），不是电费，也不是真实账单。${cacheOk ? fmtCompact(t.cachedTokens) + " / " + fmtCompact(t.promptTokens) + " 输入 tokens 走的是缓存——同样的上下文，第二次读几乎是免费的。" : "没有 prompt_cache 数据（仅 TauriTavern 会写入），所以能量回收率无从计算。"}</p>`);
 }
 
 function pSpeed(r) {
@@ -424,8 +459,7 @@ function pSpeed(r) {
   const ttft = t.ttftCount ? t.ttftMs / t.ttftCount : 0;
   const outPerSec = t.durationMs > 0 ? ((t.durationChars || t.charChars) / (t.durationMs / 1000)) : 0;
   return pageShell("speed", `
-    <div class="ar-kicker">P6 · 世界启动速度</div>
-    <h2 class="ar-h2">世界载入，共用了 <em>${fmtHours(t.durationMs)}</em></h2>
+    <h2 class="ar-h2">尘世闲游，共用了 <em>${fmtHours(t.durationMs)}</em></h2>
     <div class="ar-visual ar-visual-gauge">${gaugeSvg(outPerSec)}</div>
     ${pills([
       "平均每次生成 " + fmtDuration(avg),
@@ -443,8 +477,8 @@ function pMemory(r) {
   const rows = top.slice(0, 3).map((s) => ({ label: s.charName, value: s.messages, display: fmtInt(s.messages) + " 条", sub: esc(dateLabel(s.firstTs) + " — " + dateLabel(s.lastTs)) }));
   const longest = top[0];
   return pageShell("memory", `
-    <div class="ar-kicker">P7 · 记忆与遗忘</div>
     <h2 class="ar-h2">你保存了 <em>${fmtInt(t.sessions)}</em> 条世界线</h2>
+    <p class="ar-lead">每一条世界线就是一个聊天会话：你和角色一层楼一层楼聊出来的记忆，都被酒馆存成了聊天记录。</p>
     <div class="ar-visual ar-visual-stack">${stackSvg(top)}</div>
     ${pills(["平均每条 " + fmtInt(avgFloor) + " 条消息", longest ? "最长 " + esc(longest.charName) + " " + fmtInt(longest.messages) + " 条" : "", fmtInt(t.characters) + " 个世界"])}
     ${rows.length ? rankRows(rows) : `<div class="ar-note">还没有可用的会话。</div>`}`);
@@ -454,13 +488,13 @@ function pUser(r) {
   const t = r.totals;
   const emojis = r.emojis.slice(0, 12).map((e) => `<span class="ar-emoji">${esc(e.emoji)}<i>${e.count}</i></span>`).join("");
   return pageShell("user", `
-    <div class="ar-kicker">P8 · 你的化身</div>
     <h2 class="ar-h2">你说了 <em>${fmtCompact(t.userChars)}</em> 个字</h2>
-    <div class="ar-visual ar-visual-words"><div class="ar-wordcloud">${wordCloudHtml(r.words)}</div></div>
+    <div class="ar-visual ar-visual-words"><div class="ar-wordcloud" id="ar-wordcloud" data-max="${r.words[0] ? r.words[0].count : 0}">${wordCloudHtml(r.words)}</div></div>
+    <div class="ar-word-readout" id="ar-word-readout" aria-live="polite"><span class="ar-word-tip">点一个词，看看你一共说了多少次</span></div>
     ${pills([fmtInt(t.userMessages) + " 条消息", "平均 " + Math.round(r.avgUserChars) + " 字", r.longestUser ? "最长 " + fmtInt(r.longestUser.chars) + " 字" : ""])}
     ${emojis ? `<div class="ar-emoji-row">${emojis}</div>` : ""}
     ${r.longestUser ? `<blockquote class="ar-quote">${esc(r.longestUser.text)}</blockquote>` : ""}
-    <div class="ar-note">高频词只统计你的发言，按相邻两字计数。</div>`);
+    <div class="ar-note">高频词只统计你的发言，按相邻两字计数；点一下词可以看总次数。</div>`);
 }
 
 function pChar(r) {
@@ -469,7 +503,6 @@ function pChar(r) {
   const reasonTop = r.characters.slice().sort((a, b) => b.reasoningChars - a.reasoningChars).slice(0, 3).filter((c) => c.reasoningChars > 0);
   const rows = reasonTop.map((c) => ({ label: c.name, value: c.reasoningChars, display: fmtCompact(c.reasoningChars) + " 字" }));
   return pageShell("char", `
-    <div class="ar-kicker">P9 · 角色与内心戏</div>
     <h2 class="ar-h2">角色们说了 <em>${fmtCompact(t.charChars)}</em> 个字</h2>
     ${pills([fmtInt(t.charMessages) + " 条回复", "平均 " + Math.round(r.avgCharChars) + " 字", hasReasoning ? "内心戏 " + fmtCompact(t.reasoningChars) + " 字" : "无内心戏数据"])}
     ${r.longestChar ? `<blockquote class="ar-quote ar-quote-lg">${esc(r.longestChar.text)}<cite>— ${esc(r.longestChar.name || "角色")} · ${esc(dateLabel(r.longestChar.ts))}</cite></blockquote>` : ""}
@@ -480,7 +513,6 @@ function pGroup(r) {
   const t = r.totals;
   if (!r.groups.length) {
     return pageShell("group", `
-      <div class="ar-kicker">P10 · 联合宇宙</div>
       <h2 class="ar-h2">今年没有群聊</h2>
       <p class="ar-lead">联合宇宙还空着。把几个角色凑进同一个群聊，这里就会热闹起来。</p>`);
   }
@@ -489,7 +521,6 @@ function pGroup(r) {
   const speakers = topG.speakers || [];
   const rows = groups.slice(0, 3).map((g) => ({ label: g.name, value: g.messages, display: fmtInt(g.messages) + " 条", sub: esc(g.members + " 位成员") }));
   return pageShell("group", `
-    <div class="ar-kicker">P10 · 联合宇宙</div>
     <h2 class="ar-h2">群聊里说了 <em>${fmtInt(r.groupMessages)}</em> 条消息</h2>
     <div class="ar-visual ar-visual-cluster">${clusterSvg(speakers)}</div>
     <div class="ar-note ar-center">「${esc(topG.name)}」里的 ${speakers.length} 位发言者</div>
@@ -501,7 +532,6 @@ function pBadges(r) {
   const badges = r.badges.map((b, i) => `<div class="ar-medal" style="--mc:${colorFor(i)}"><i>${BADGE_EMOJI[b.id] || "🏅"}</i><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join("");
   const milestones = r.milestones.map((m) => `<li><span>第 ${fmtInt(m.count)} 条</span><b>${esc(m.name || "你")}：${esc(m.text)}</b></li>`).join("");
   return pageShell("badges", `
-    <div class="ar-kicker">P11 · 年度成就</div>
     <h2 class="ar-h2">你的年度珍宝柜</h2>
     ${badges ? `<div class="ar-medal-grid">${badges}</div>` : emptyCard("今年的数据还不足以解锁徽章。")}
     ${milestones ? `<ul class="ar-timeline">${milestones}</ul>` : ""}`);
@@ -511,7 +541,6 @@ function pFinal(r) {
   const t = r.totals;
   const keywords = r.words.slice(0, 6).map((w) => esc(w.word));
   return pageShell("final", `
-    <div class="ar-kicker">P12 · 片尾</div>
     <div class="ar-identity">
       <span>你的年度称号</span>
       <b>${esc(r.identity.title)}</b>

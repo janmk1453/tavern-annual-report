@@ -96,7 +96,7 @@ export function wordCloudHtml(words) {
   return list.map((w, i) => {
     const t = max === min ? 0.5 : (w.count - min) / (max - min);
     const size = 15 + Math.round(t * 30);
-    return "<span class=\"ar-word\" style=\"font-size:" + size + "px;color:" + colorFor(i) + "\" title=\"" + esc(w.word) + " · " + w.count + " 次\">" + esc(w.word) + "</span>";
+    return "<button type=\"button\" class=\"ar-word\" data-word=\"" + esc(w.word) + "\" data-count=\"" + w.count + "\" style=\"font-size:" + size + "px;color:" + colorFor(i) + "\" aria-label=\"" + esc(w.word) + "，" + w.count + " 次\">" + esc(w.word) + "</button>";
   }).join("");
 }
 
