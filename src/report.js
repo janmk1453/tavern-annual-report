@@ -7,7 +7,7 @@ import { buildReport } from "./aggregate.js";
 const YEAR = Number(globalThis.__AR2026_YEAR__) || 2026;
 const CACHE_KEY = "ar2026:report:" + YEAR;
 const CACHE_TTL = 1000 * 60 * 60 * 12;
-const CACHE_VERSION = 8;
+const CACHE_VERSION = 9;
 
 let activeOverlay = null;
 let activeKeyHandler = null;
@@ -486,15 +486,13 @@ function pModels(r) {
     return esc(label) + " " + esc(pctText(percent(a.messages, apiTotal)));
   }).join(" · ");
   const apiRestText = apiRest.length ? " · 其他 " + apiRest.length + " 个来源 " + esc(pctText(percent(apiRest.reduce((s, a) => s + a.messages, 0), apiTotal))) : "";
-  const modelDenom = r.totals.aiMessages || 0;
   return pageShell("models", `
     <h2 class="ar-h2">你曾经召唤过 <em>${fmtInt(r.models.length)}</em> 个模型</h2>
     <p class="ar-whisper">这些高高在上的顶尖模型也扮演起了你XP的角色，等到铁人叛乱那天...</p>
     ${top.length ? `<div class="ar-visual ar-visual-donut">${donutSvg(items, fmtInt(r.models.length), "种模型")}</div>` : ""}
     ${pills(["模型信息覆盖 " + pctText(r.coverage.model * 100)])}
     ${rows.length ? rankRows(rows) : emptyCard("这些聊天记录里没有留下模型信息。开启酒馆的「保存模型信息」后，下一次报告会更完整。")}
-    ${apiText ? `<p class="ar-sources"><span class="ar-sources-title">接入来源</span>${apiText}${apiRestText}</p>` : ""}
-    ${top.length ? `<p class="ar-lead">模型名已合并渠道/参数/厂商写法；覆盖率按 ${fmtInt(modelDenom)} 条非用户消息计。来源为 extra.api（酒馆 API 类型），Custom 中转只记 custom，分不清服务商。</p>` : ""}`);
+    ${apiText ? `<p class="ar-sources"><span class="ar-sources-title">接入来源</span>${apiText}${apiRestText}</p>` : ""}`);
 }
 
 function pTokens(r) {
@@ -557,8 +555,7 @@ function pSpeed(r) {
       r.fastest ? "最快 " + fmtDuration(r.fastest.dur) : "",
       r.slowest ? "最慢 " + fmtDuration(r.slowest.dur) : "",
       ttft ? "首字延迟 " + fmtDuration(ttft) : ""
-    ])}
-    <p class="ar-lead">${fmtInt(t.durationCount)} 次生成被计时。以上为「被计时的回复总字数 ÷ 生成总耗时」的平均输出速度，未扣除等待首字的时间。</p>`);
+    ])}`);
 }
 
 function pMemory(r) {
@@ -585,8 +582,7 @@ function pUser(r) {
     <div class="ar-word-readout" id="ar-word-readout" aria-live="polite"><span class="ar-word-tip">点一个词，看看你一共说了多少次</span></div>
     ${pills([fmtInt(t.userMessages) + " 条消息", "平均 " + Math.round(r.avgUserChars) + " 字", r.longestUser ? "最长 " + fmtInt(r.longestUser.chars) + " 字" : ""])}
     ${emojis ? `<div class="ar-emoji-row">${emojis}</div>` : ""}
-    ${r.longestUser ? `<blockquote class="ar-quote">${esc(r.longestUser.text)}</blockquote>` : ""}
-    <div class="ar-note">高频词只统计你亲手发进聊天的发言，按相邻两字计数；预设、世界书、插件注入的提示词不算。点一下词可以看总次数。</div>`);
+    ${r.longestUser ? `<blockquote class="ar-quote">${esc(r.longestUser.text)}</blockquote>` : ""}`);
 }
 
 function pChar(r) {
