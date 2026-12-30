@@ -147,7 +147,7 @@ function render(overlay, report) {
     <div class="ar-bg" aria-hidden="true"></div>
     <div class="ar-frame">
       <header class="ar-top">
-        <div class="ar-brand"><span class="ar-brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.4 11.6h1.5a2.7 2.7 0 0 1 0 5.4h-1.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><rect x="4.6" y="9.4" width="12" height="11.6" rx="2.6" fill="currentColor"/><circle cx="7.6" cy="8" r="2.4" fill="#ffe9c2"/><circle cx="11" cy="6.3" r="2.7" fill="#ffe9c2"/><circle cx="14.5" cy="7.9" r="2.3" fill="#ffe9c2"/><rect x="4.6" y="7.4" width="12" height="4.6" rx="2.3" fill="#ffe9c2"/><path d="M7.5 14h4.4M7.5 17h5.6" fill="none" stroke="#1c1206" stroke-width="1.5" stroke-linecap="round" opacity=".5"/></svg></span><span>2026 · 年度报告</span></div>
+        <div class="ar-brand"><span class="ar-brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.4 11.6h1.5a2.7 2.7 0 0 1 0 5.4h-1.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><rect x="4.6" y="9.4" width="12" height="11.6" rx="2.6" fill="currentColor"/><circle cx="7.6" cy="8" r="2.4" fill="#ffe9c2"/><circle cx="11" cy="6.3" r="2.7" fill="#ffe9c2"/><circle cx="14.5" cy="7.9" r="2.3" fill="#ffe9c2"/><rect x="4.6" y="7.4" width="12" height="4.6" rx="2.3" fill="#ffe9c2"/><path d="M7.5 14h4.4M7.5 17h5.6" fill="none" stroke="#1c1206" stroke-width="1.5" stroke-linecap="round" opacity=".5"/></svg></span><span>2026 · 酒馆年度报告</span></div>
         <div class="ar-dots" id="ar-dots"></div>
         <div class="ar-top-actions">
           <button class="ar-tbtn" id="ar-top-share" title="分享卡片" aria-label="分享卡片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V3.8"/><path d="M7.8 8l4.2-4.2L16.2 8"/><path d="M6.5 11.5H5.6A1.6 1.6 0 0 0 4 13.1v5.3A1.6 1.6 0 0 0 5.6 20h12.8a1.6 1.6 0 0 0 1.6-1.6v-5.3a1.6 1.6 0 0 0-1.6-1.6h-.9"/></svg></button>
@@ -282,6 +282,8 @@ function render(overlay, report) {
     if (dot) { goTo(Number(dot.dataset.i) || 0); return; }
     const planet = t.closest(".ar-planet");
     if (planet) { showPlanet(overlay, report, Number(planet.dataset.idx) || 0); return; }
+    const donutArc = t.closest(".ar-donut-arc");
+    if (donutArc) { pickDonut(overlay, donutArc); return; }
     const wordBtn = t.closest(".ar-word");
     if (wordBtn) { pickWord(overlay, wordBtn); return; }
     if (t.closest("#ar-share-back")) { closeShareEditor(); return; }
@@ -292,6 +294,8 @@ function render(overlay, report) {
   };
 
   goTo(0);
+  const firstPlanet = overlay.querySelector(".ar-planet-g");
+  if (firstPlanet) showPlanet(overlay, report, Number(firstPlanet.dataset.idx) || 0);
 }
 
 function showPlanet(overlay, report, idx) {
@@ -304,8 +308,10 @@ function showPlanet(overlay, report, idx) {
     <span>${fmtInt(c.messages)} 条消息 · ${fmtInt(c.chars)} 字 · ${c.days} 天 · ${c.sessions} 条世界线</span>
     <span>${c.firstTs < Infinity ? dateLabel(c.firstTs) + " — " + dateLabel(c.lastTs) : ""}</span>
     <span>常用模型：${topModels}</span>`;
-  overlay.querySelectorAll(".ar-planet").forEach((p) => p.classList.remove("is-on"));
-  overlay.querySelectorAll(".ar-planet").forEach((p) => { if (Number(p.dataset.idx) === idx) p.classList.add("is-on"); });
+  overlay.querySelectorAll(".ar-planet-g").forEach((g) => g.classList.toggle("is-on", Number(g.dataset.idx) === idx));
+  tip.classList.remove("is-pop");
+  void tip.offsetWidth;
+  tip.classList.add("is-pop");
 }
 
 let wordAnim = 0;
@@ -344,6 +350,28 @@ function pickWord(overlay, btn) {
   if (meter) {
     requestAnimationFrame(() => { meter.style.width = Math.max(6, Math.round((count / max) * 100)) + "%"; });
   }
+}
+
+function pickDonut(overlay, arc) {
+  const svg = arc.closest(".ar-donut");
+  if (!svg) return;
+  const big = svg.querySelector(".ar-donut-big");
+  const sub = svg.querySelector(".ar-donut-sub");
+  const was = arc.classList.contains("is-picked");
+  svg.querySelectorAll(".ar-donut-arc").forEach((a) => a.classList.remove("is-picked"));
+  svg.classList.remove("is-pop");
+  void svg.getBoundingClientRect();
+  if (was) {
+    svg.classList.remove("has-pick", "is-picked");
+    if (big) { big.textContent = svg.dataset.totalTop || ""; big.style.fill = ""; }
+    if (sub) sub.textContent = svg.dataset.totalSub || "";
+    return;
+  }
+  arc.classList.add("is-picked");
+  svg.classList.add("has-pick", "is-picked", "is-pop");
+  if (big) { big.textContent = arc.dataset.name || ""; big.style.fill = arc.dataset.color || ""; }
+  if (sub) sub.textContent = (arc.dataset.pct || "") + (arc.dataset.count ? " · " + arc.dataset.count + " 条" : "");
+  setTimeout(() => svg.classList.remove("is-pop"), 400);
 }
 
 function statBox(value, label, hint) {
@@ -386,7 +414,7 @@ function pCover(r) {
       <div class="ar-eyebrow">2026 · 平行世界通行报告</div>
       <h1 class="ar-h1">你在 <em>${fmtInt(t.characters)}</em> 个世界里<br>活过这一年</h1>
       <p class="ar-cover-sub">${r.firstTs < Infinity ? dateLabel(r.firstTs) + " — " + dateLabel(r.lastTs) : ""}</p>
-      ${pills([fmtCompact(t.messages) + " 条消息", fmtInt(t.sessions) + " 条世界线", fmtHours(t.durationMs)])}
+      ${pills([fmtCompact(t.messages) + " 条消息", fmtInt(t.sessions) + " 个会话", fmtHours(t.durationMs)])}
       <div class="ar-cover-hint">← 滑动 · 开始穿越 →</div>
     </div>`, "ar-page-cover");
 }
@@ -402,7 +430,7 @@ function pUniverse(r) {
   return pageShell("universe", `
     <div class="ar-visual ar-visual-galaxy">${galaxySvg(r.characters)}</div>
     <div class="ar-galaxy-tip" id="ar-planet-tip">点击任意星球</div>
-    <h2 class="ar-h2">${hero ? esc(hero.name) : ""}<small>这一年最亮的一颗星球</small></h2>
+    <h2 class="ar-h2">${hero ? esc(hero.name) : ""}<small>这一年最常玩的角色卡</small></h2>
     ${hero ? pills([fmtInt(hero.messages) + " 条消息", pctText(percent(hero.messages, total)) + " 占比", hero.days + " 天活跃"]) : ""}
     ${rows.length ? rankRows(rows) : ""}
     ${tags ? `<div class="ar-tagcloud">${tags}</div>` : ""}
@@ -416,6 +444,7 @@ function pSwipe(r) {
   const branches = branchSvg(Math.max(8, Math.min(24, Math.round(Math.log10(Math.max(10, t.swipes)) * 9))));
   return pageShell("swipe", `
     <h2 class="ar-h2">你重选了 <em>${fmtInt(t.swipes)}</em> 次世界线</h2>
+    <p class="ar-whisper">重roll多少遍都不满意...还是说你只是误触了？冷知识：可以在设置里关掉滑动重roll，哦原来你已经知道了吗...</p>
     <div class="ar-visual ar-visual-branches">${branches}</div>
     ${pills([pctText(percent(t.swipeMessages, t.charMessages)) + " 的回复被重选过", bySwipes[0] ? esc(bySwipes[0].name) + " 被重选最多" : ""])}
     ${rows.length ? rankRows(rows) : emptyCard("这一年你一次都没有重选过世界线，真是从一而终。")}
@@ -425,6 +454,7 @@ function pSwipe(r) {
 function pTime(r) {
   return pageShell("time", `
     <h2 class="ar-h2">你活跃了 <em>${fmtInt(r.activeDays)}</em> 天</h2>
+    <p class="ar-whisper">人们似乎总是会在相同的时间段开始rp呢</p>
     <div class="ar-card">
       <div class="ar-card-title">${r.year} 年 · 每一天</div>
       ${heatmapHtml(r)}
@@ -442,12 +472,13 @@ function pTime(r) {
 function pModels(r) {
   const list = r.models.slice(0, 5);
   const total = r.models.reduce((s, m) => s + m.messages, 0) || 1;
-  const items = list.map((m, i) => ({ label: m.name, value: m.messages, color: colorFor(i) }));
+  const listTotal = list.reduce((s, m) => s + m.messages, 0) || 1;
+  const items = list.map((m, i) => ({ label: m.name, name: m.name, value: m.messages, count: fmtInt(m.messages), pct: pctText(percent(m.messages, listTotal)), color: colorFor(i) }));
   const rows = list.slice(0, 3).map((m) => ({ label: m.name, value: m.messages, display: pctText(percent(m.messages, total)), sub: esc(fmtInt(m.messages) + " 条") }));
   const apiPills = r.apis.slice(0, 4).map((a) => `<span class="ar-pill">${esc(a.name)}</span>`).join("");
   return pageShell("models", `
     <h2 class="ar-h2">你曾经召唤过 <em>${fmtInt(r.models.length)}</em> 个模型</h2>
-    <p class="ar-whisper">（这些高高在上的顶尖模型也扮演起了你XP的角色，等到铁人叛乱那天...）</p>
+    <p class="ar-whisper">这些高高在上的顶尖模型也扮演起了你XP的角色，等到铁人叛乱那天...</p>
     ${list.length ? `<div class="ar-visual ar-visual-donut">${donutSvg(items, fmtInt(r.models.length), "种模型")}</div>` : ""}
     ${pills(["模型信息覆盖 " + pctText(r.coverage.model * 100), r.apis.length ? "接入来源 " + r.apis.length + " 个" : ""])}
     ${rows.length ? rankRows(rows) : emptyCard("这些聊天记录里没有留下模型信息。开启酒馆的「保存模型信息」后，下一次报告会更完整。")}
@@ -472,8 +503,8 @@ function pSpeed(r) {
   const ttft = t.ttftCount ? t.ttftMs / t.ttftCount : 0;
   const outPerSec = t.durationMs > 0 ? ((t.durationChars || t.charChars) / (t.durationMs / 1000)) : 0;
   return pageShell("speed", `
-    <h2 class="ar-h2">你今年在幻想的世界中尘世闲游，仅仅是生成文字就消耗了 <em>${fmtHours(t.durationMs)}</em></h2>
-    <p class="ar-whisper">（一定不是在PVP和雷霆大思考对吧）</p>
+    <h2 class="ar-h2">你今年仅仅是生成世界就消耗了 <em>${fmtHours(t.durationMs)}</em></h2>
+    <p class="ar-whisper">少女祈祷中...一定不是在PVP和雷霆大思考吧</p>
     <div class="ar-visual ar-visual-gauge">${gaugeSvg(outPerSec)}</div>
     ${pills([
       "平均每次生成 " + fmtDuration(avg),
@@ -503,6 +534,7 @@ function pUser(r) {
   const emojis = r.emojis.slice(0, 12).map((e) => `<span class="ar-emoji">${esc(e.emoji)}<i>${e.count}</i></span>`).join("");
   return pageShell("user", `
     <h2 class="ar-h2">你说了 <em>${fmtCompact(t.userChars)}</em> 个字</h2>
+    <p class="ar-whisper">让我猜猜...继续！</p>
     <div class="ar-visual ar-visual-words"><div class="ar-wordcloud" id="ar-wordcloud" data-max="${r.words[0] ? r.words[0].count : 0}">${wordCloudHtml(r.words)}</div></div>
     <div class="ar-word-readout" id="ar-word-readout" aria-live="polite"><span class="ar-word-tip">点一个词，看看你一共说了多少次</span></div>
     ${pills([fmtInt(t.userMessages) + " 条消息", "平均 " + Math.round(r.avgUserChars) + " 字", r.longestUser ? "最长 " + fmtInt(r.longestUser.chars) + " 字" : ""])}
@@ -601,7 +633,7 @@ const SHARE_STATS = [
   { key: "swipes", chip: "重roll", label: "次重roll", value: (r) => fmtInt(r.totals.swipes) },
   { key: "sessions", chip: "会话数", label: "条会话", value: (r) => fmtInt(r.totals.sessions) },
   { key: "days", chip: "活跃天数", label: "天活跃", value: (r) => fmtInt(r.activeDays) },
-  { key: "tokens", chip: "世界能量", label: "点世界能量", value: (r) => fmtCompact(r.totals.tokens) }
+  { key: "tokens", chip: "总计token数", label: "token", value: (r) => fmtCompact(r.totals.tokens) }
 ];
 
 function defaultShareState() {
@@ -610,6 +642,7 @@ function defaultShareState() {
     author: false,
     authorName: "",
     keywords: false,
+    keywordWords: [],
     topWorld: false,
     topModel: false,
     achievements: false,
@@ -666,7 +699,9 @@ function drawShareCard(canvas, r, state) {
   const hero = (r.characters || [])[0];
   const topModel = (r.models || [])[0];
   const statList = SHARE_STATS.filter((s) => state.stats && state.stats[s.key]);
-  const words = (r.words || []).slice(0, 6);
+  const keywordPool = (r.words || []).slice(0, 6);
+  const pickedKeywordWords = Array.isArray(state.keywordWords) ? state.keywordWords : [];
+  const words = state.keywords ? keywordPool.filter((w) => pickedKeywordWords.includes(w.word)) : [];
   const showKeywords = !!state.keywords && words.length > 0;
   const showTopWorld = !!state.topWorld && !!hero;
   const showTopModel = !!state.topModel && !!topModel;
@@ -829,7 +864,7 @@ function drawShareCard(canvas, r, state) {
     }
   }
   if (showTopWorld) {
-    drawShareInfo(ctx, M, worldTop, CW, "最亮的世界", hero.name + " · " + fmtInt(hero.messages) + " 条消息");
+    drawShareInfo(ctx, M, worldTop, CW, "最活跃角色卡", hero.name + " · " + fmtInt(hero.messages) + " 条消息");
   }
   if (showTopModel) {
     drawShareInfo(ctx, M, modelTop, CW, "最常用的模型", topModel.name + " · " + fmtInt(topModel.messages) + " 次");
@@ -959,7 +994,12 @@ function shareEditorHtml(r) {
               <input type="text" class="ar-sh-input" data-text="authorName" maxlength="20" placeholder="输入想展示的名字，例如：旅人" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="自定义用户名">
             </div>
             ${hasKeywords ? row("keywords", "年度关键词", "你最高频的 6 个词与次数") : ""}
-            ${hasWorld ? row("topWorld", "最亮的世界", "今年最活跃的角色卡") : ""}
+            <div class="ar-sh-field" data-field="keywords" hidden>
+              <div class="ar-stat-chips">
+                ${r.words.slice(0, 6).map((w) => `<label class="ar-tagcheck"><input type="checkbox" data-word="${esc(w.word)}"><span>${esc(w.word)}</span></label>`).join("")}
+              </div>
+            </div>
+            ${hasWorld ? row("topWorld", "最活跃角色卡", "今年消息最多的角色卡") : ""}
             ${hasModel ? row("topModel", "最常用的模型", "今年调用最多的模型") : ""}
             ${hasBadges ? row("achievements", "年度成就", "选择要展示的成就") : ""}
             <div class="ar-sh-field" data-field="achievements" hidden>
@@ -1004,6 +1044,11 @@ function openShareEditor(overlay, r) {
     if (closingField) closingField.hidden = !state.closing;
     const achField = el.querySelector('.ar-sh-field[data-field="achievements"]');
     if (achField) achField.hidden = !state.achievements;
+    const kwField = el.querySelector('.ar-sh-field[data-field="keywords"]');
+    if (kwField) kwField.hidden = !state.keywords;
+  };
+  const syncKeywords = () => {
+    el.querySelectorAll("input[data-word]").forEach((cb) => { cb.checked = Array.isArray(state.keywordWords) && state.keywordWords.includes(cb.dataset.word); });
   };
   const syncBadges = () => {
     el.querySelectorAll("input[data-badge]").forEach((cb) => { cb.checked = Array.isArray(state.badgeIds) && state.badgeIds.includes(cb.dataset.badge); });
@@ -1011,6 +1056,7 @@ function openShareEditor(overlay, r) {
   el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
   el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
   el.querySelectorAll("input[data-text]").forEach((inp) => { inp.value = state[inp.dataset.text] || ""; });
+  syncKeywords();
   syncBadges();
   syncFields();
   el.addEventListener("change", (ev) => {
@@ -1022,7 +1068,17 @@ function openShareEditor(overlay, r) {
         state.badgeIds = r.badges.map((b) => b.id);
         syncBadges();
       }
+      if (inp.dataset.block === "keywords" && inp.checked && (!state.keywordWords || !state.keywordWords.length) && r.words && r.words.length) {
+        state.keywordWords = r.words.slice(0, 6).map((w) => w.word);
+        syncKeywords();
+      }
       syncFields();
+    }
+    else if (inp.dataset.word) {
+      if (!Array.isArray(state.keywordWords)) state.keywordWords = [];
+      const w = inp.dataset.word;
+      if (inp.checked) { if (!state.keywordWords.includes(w)) state.keywordWords.push(w); }
+      else state.keywordWords = state.keywordWords.filter((x) => x !== w);
     }
     else if (inp.dataset.badge) {
       if (!Array.isArray(state.badgeIds)) state.badgeIds = [];
@@ -1062,11 +1118,13 @@ function resetShareEditor() {
   const def = defaultShareState();
   for (const k of ["identity", "author", "authorName", "keywords", "topWorld", "topModel", "achievements", "closing", "closingText"]) state[k] = def[k];
   state.badgeIds = [...def.badgeIds];
+  state.keywordWords = [...def.keywordWords];
   state.stats = { ...def.stats };
   el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
   el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
   el.querySelectorAll("input[data-text]").forEach((inp) => { inp.value = state[inp.dataset.text] || ""; });
   el.querySelectorAll("input[data-badge]").forEach((cb) => { cb.checked = false; });
+  el.querySelectorAll("input[data-word]").forEach((cb) => { cb.checked = false; });
   syncFields();
   redraw();
 }

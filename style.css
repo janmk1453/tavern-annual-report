@@ -772,9 +772,6 @@ body.ar2026-lock { overflow: hidden !important; }
   mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.75) 45%, transparent 86%);
 }
 
-@media (max-width: 500px) {
-  #ar2026-overlay .ar-dots { display: none; }
-}
 @media (max-width: 380px) {
   #ar2026-overlay .ar-grid3 { grid-template-columns: 1fr; }
 }
@@ -1212,4 +1209,66 @@ body.ar2026-lock { overflow: hidden !important; }
 #ar2026-overlay .ar-idrow-head .ar-got { color: var(--ar-ink-dim); background: rgba(255, 255, 255, 0.08); }
 #ar2026-overlay .ar-idrow span { font-size: 12px; color: var(--ar-ink-dim); }
 #ar2026-overlay .ar-idrow small { font-size: 11px; color: var(--ar-ink-faint); }
+
+/* ===== 移动端顶栏：标题与操作一行，进度点单独占第二行 ===== */
+@media (max-width: 600px) {
+  #ar2026-overlay .ar-top {
+    flex-wrap: wrap;
+    row-gap: 5px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 12px;
+    background: linear-gradient(to bottom, rgba(5, 9, 15, 0.94) 0%, rgba(5, 9, 15, 0.82) 72%, rgba(5, 9, 15, 0) 100%);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  #ar2026-overlay .ar-brand { font-size: 11.5px; letter-spacing: 0.02em; gap: 5px; }
+  #ar2026-overlay .ar-brand-icon, #ar2026-overlay .ar-brand-icon svg { width: 18px; height: 18px; }
+  #ar2026-overlay .ar-top-actions { padding: 2px; }
+  #ar2026-overlay .ar-tbtn { width: 30px; height: 30px; }
+  #ar2026-overlay .ar-dots { order: 3; flex: 1 0 100%; display: flex; gap: 5px; height: 8px; }
+  #ar2026-overlay .ar-dot { flex: 0 0 auto; width: 6px; height: 6px; }
+  #ar2026-overlay .ar-dot.is-on { width: 20px; }
+  #ar2026-overlay .ar-page { padding-top: calc(82px + env(safe-area-inset-top, 0px)); }
+  #ar2026-overlay .ar-page[data-page="cover"] { padding-top: calc(78px + env(safe-area-inset-top, 0px)); }
+}
+
+/* ===== 第2页星图：星球漂浮、闪烁、悬浮与选中光环 ===== */
+#ar2026-overlay .ar-galaxy-orbits { pointer-events: none; }
+#ar2026-overlay .ar-galaxy-orbit { transform-box: view-box; transform-origin: 50px 50px; animation: ar-orbit-spin 90s linear infinite; }
+#ar2026-overlay .ar-galaxy-orbit.ar-galaxy-orbit-2 { animation-duration: 140s; animation-direction: reverse; }
+@keyframes ar-orbit-spin { to { transform: rotate(360deg); } }
+#ar2026-overlay .ar-gstar { animation: ar-twinkle 3.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+#ar2026-overlay .ar-page.is-active .ar-planet-g { animation: ar-planet-in 0.55s ease both, ar-planet-float 6s ease-in-out infinite; animation-delay: calc(var(--i) * 35ms), calc(var(--i) * -0.75s); }
+@keyframes ar-planet-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ar-planet-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.85px); } }
+#ar2026-overlay .ar-planet { transition: stroke 0.2s ease, opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.75, 0.25, 1); }
+#ar2026-overlay .ar-planet-g:hover .ar-planet { transform: scale(1.16); stroke: #fff; stroke-width: 0.5; }
+#ar2026-overlay .ar-planet-g.is-on .ar-planet { transform: scale(1.12); stroke: #fff; stroke-width: 0.7; }
+#ar2026-overlay .ar-planet-glow { transition: opacity 0.35s ease; }
+#ar2026-overlay .ar-planet-g.is-on .ar-planet-glow { animation: ar-glow-pulse 2.4s ease-in-out infinite; }
+@keyframes ar-glow-pulse { 0%, 100% { opacity: 0.32; } 50% { opacity: 0.62; } }
+#ar2026-overlay .ar-planet-ring { opacity: 0; pointer-events: none; transform-box: view-box; transform-origin: var(--cx) var(--cy); transition: opacity 0.25s ease; }
+#ar2026-overlay .ar-planet-g.is-on .ar-planet-ring { opacity: 0.95; animation: ar-orbit-spin 9s linear infinite; }
+#ar2026-overlay .ar-planet-label { pointer-events: none; transition: opacity 0.2s ease; }
+#ar2026-overlay .ar-planet-label.is-extra { opacity: 0; }
+#ar2026-overlay .ar-planet-g:hover .ar-planet-label, #ar2026-overlay .ar-planet-g.is-on .ar-planet-label { opacity: 1; }
+#ar2026-overlay .ar-galaxy-tip.is-pop { animation: ar-tip-in 0.3s ease both; }
+@keyframes ar-tip-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ===== 第5页圆环图：点击选中与动效 ===== */
+#ar2026-overlay .ar-donut-arc { cursor: pointer; transition: stroke-width 0.25s ease, opacity 0.25s ease; }
+#ar2026-overlay .ar-donut.has-pick .ar-donut-arc { opacity: 0.3; }
+#ar2026-overlay .ar-donut.has-pick .ar-donut-arc.is-picked { opacity: 1; stroke-width: 28px; }
+#ar2026-overlay .ar-donut-arc:hover { opacity: 1; stroke-width: 26px; }
+#ar2026-overlay .ar-donut.has-pick .ar-donut-arc:hover { opacity: 0.62; }
+#ar2026-overlay .ar-donut.has-pick .ar-donut-arc.is-picked:hover { opacity: 1; }
+#ar2026-overlay .ar-donut.is-picked .ar-donut-big { font-size: 15px; letter-spacing: 0; }
+#ar2026-overlay .ar-donut.is-picked .ar-donut-sub { font-size: 10px; letter-spacing: 0.02em; }
+#ar2026-overlay .ar-donut-center { transform-box: fill-box; transform-origin: center; }
+#ar2026-overlay .ar-page.is-active .ar-donut { animation: ar-donut-in 0.75s cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+@keyframes ar-donut-in { from { opacity: 0; transform: rotate(-55deg) scale(0.88); } to { opacity: 1; transform: none; } }
+#ar2026-overlay .ar-donut.is-pop .ar-donut-center { animation: ar-donut-pop 0.35s ease both; }
+@keyframes ar-donut-pop { from { opacity: 0.2; transform: scale(0.82); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #ar2026-overlay .ar-planet-g, #ar2026-overlay .ar-planet-ring, #ar2026-overlay .ar-planet-glow, #ar2026-overlay .ar-gstar, #ar2026-overlay .ar-galaxy-orbit, #ar2026-overlay .ar-donut, #ar2026-overlay .ar-donut-center, #ar2026-overlay .ar-galaxy-tip.is-pop { animation: none !important; }
+}
 

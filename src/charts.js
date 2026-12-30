@@ -70,7 +70,7 @@ export function galaxySvg(characters) {
   for (let i = 0; i < 46; i++) {
     const x = (Math.sin(i * 12.9898) * 43758.5453) % 100;
     const y = (Math.sin(i * 78.233) * 12543.1234) % 100;
-    stars.push("<circle cx=\"" + Math.abs(x).toFixed(1) + "\" cy=\"" + Math.abs(y).toFixed(1) + "\" r=\"" + (0.15 + (i % 3) * 0.12).toFixed(2) + "\" fill=\"#ffffff\" opacity=\"" + (0.25 + (i % 5) * 0.08).toFixed(2) + "\"></circle>");
+    stars.push('<circle class="ar-gstar" cx="' + Math.abs(x).toFixed(1) + '" cy="' + Math.abs(y).toFixed(1) + '" r="' + (0.15 + (i % 3) * 0.12).toFixed(2) + '" fill="#ffffff" opacity="' + (0.25 + (i % 5) * 0.08).toFixed(2) + '" style="animation-delay:' + ((i % 7) * -0.55).toFixed(2) + 's"></circle>');
   }
   for (let i = 0; i < n; i++) {
     const c = list[i];
@@ -80,12 +80,17 @@ export function galaxySvg(characters) {
     const cy = 50 + radius * Math.sin(angle);
     const r = 1.6 + Math.sqrt(c.messages / maxMsg) * 4.6;
     const color = colorFor(i);
-    parts.push("<g class=\"ar-planet-g\" data-idx=\"" + i + "\"><circle class=\"ar-planet-glow\" cx=\"" + cx.toFixed(1) + "\" cy=\"" + cy.toFixed(1) + "\" r=\"" + (r * 1.9).toFixed(1) + "\" fill=\"" + color + "\" opacity=\"0.16\"></circle>");
-    parts.push("<circle class=\"ar-planet\" data-idx=\"" + i + "\" cx=\"" + cx.toFixed(1) + "\" cy=\"" + cy.toFixed(1) + "\" r=\"" + r.toFixed(1) + "\" fill=\"" + color + "\"><title>" + esc(c.name) + " · " + c.messages + " 条</title></circle>");
-    if (i < 8) parts.push("<text x=\"" + (cx + r + 1).toFixed(1) + "\" y=\"" + (cy + 0.8).toFixed(1) + "\" class=\"ar-planet-label\">" + esc(String(c.name).slice(0, 8)) + "</text>");
+    parts.push('<g class="ar-planet-g" data-idx="' + i + '" style="--i:' + i + ';--cx:' + cx.toFixed(1) + 'px;--cy:' + cy.toFixed(1) + 'px" role="button" tabindex="0" aria-label="' + esc(c.name) + '，' + c.messages + ' 条消息">');
+    parts.push('<circle class="ar-planet-ring" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r * 1.55 + 1.2).toFixed(1) + '" fill="none" stroke="' + color + '" stroke-width="0.34" stroke-dasharray="1.25 0.95"></circle>');
+    parts.push('<circle class="ar-planet-glow" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r * 1.9).toFixed(1) + '" fill="' + color + '" opacity="0.16"></circle>');
+    parts.push('<circle class="ar-planet" data-idx="' + i + '" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + color + '"><title>' + esc(c.name) + ' · ' + c.messages + ' 条</title></circle>');
+    const left = cx > 78;
+    const lx = left ? cx - r - 1 : cx + r + 1;
+    parts.push('<text x="' + lx.toFixed(1) + '" y="' + (cy + 0.8).toFixed(1) + '" class="ar-planet-label' + (i >= 8 ? " is-extra" : "") + '"' + (left ? ' text-anchor="end"' : "") + '>' + esc(String(c.name).slice(0, 8)) + '</text>');
     parts.push("</g>");
   }
-  return "<svg class=\"ar-galaxy\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"角色卡星图\">" + stars.join("") + parts.join("") + "</svg>";
+  const orbits = '<g class="ar-galaxy-orbits" aria-hidden="true"><ellipse class="ar-galaxy-orbit" cx="50" cy="50" rx="37" ry="15" fill="none" stroke="rgba(255,224,180,0.16)" stroke-width="0.22" stroke-dasharray="0.9 1.2"/><ellipse class="ar-galaxy-orbit ar-galaxy-orbit-2" cx="50" cy="50" rx="28" ry="40" fill="none" stroke="rgba(120,220,255,0.12)" stroke-width="0.2" stroke-dasharray="0.6 1.4"/></g>';
+  return '<svg class="ar-galaxy" viewBox="0 0 100 100" role="img" aria-label="角色卡星图">' + stars.join("") + orbits + parts.join("") + "</svg>";
 }
 
 export function wordCloudHtml(words) {
@@ -218,13 +223,13 @@ export function donutSvg(items, centerTop, centerSub) {
     const len = frac * C;
     const gap = Math.min(3, len * 0.25);
     const col = it.color || colorFor(i);
-    arcs += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-dasharray="' + Math.max(0.5, len - gap).toFixed(2) + " " + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 100 100)"/>';
+    arcs += '<circle class="ar-donut-arc" data-idx="' + i + '" data-name="' + esc(String(it.name || it.label || "")) + '" data-color="' + col + '" data-pct="' + esc(String(it.pct || "")) + '" data-count="' + esc(String(it.count == null ? "" : it.count)) + '" cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-dasharray="' + Math.max(0.5, len - gap).toFixed(2) + " " + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 100 100)"/>';
     off += len;
   });
-  return '<svg class="ar-donut" viewBox="0 0 200 200" role="img" aria-label="模型占比">' +
-    '<circle cx="100" cy="100" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="' + sw + '"/>' + arcs +
-    '<text x="100" y="104" class="ar-donut-big">' + esc(String(centerTop == null ? "" : centerTop)) + "</text>" +
-    '<text x="100" y="124" class="ar-donut-sub">' + esc(String(centerSub || "")) + "</text>" +
+  return '<svg class="ar-donut" viewBox="0 0 200 200" role="img" aria-label="模型占比" data-total-top="' + esc(String(centerTop == null ? "" : centerTop)) + '" data-total-sub="' + esc(String(centerSub || "")) + '">' +
+    '<circle class="ar-donut-track" cx="100" cy="100" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="' + sw + '"/>' + arcs +
+    '<g class="ar-donut-center"><text x="100" y="104" class="ar-donut-big">' + esc(String(centerTop == null ? "" : centerTop)) + "</text>" +
+    '<text x="100" y="124" class="ar-donut-sub">' + esc(String(centerSub || "")) + "</text></g>" +
   "</svg>";
 }
 
