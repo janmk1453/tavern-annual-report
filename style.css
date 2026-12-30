@@ -172,7 +172,6 @@ body.ar2026-lock { overflow: hidden !important; }
   display: flex;
   flex-direction: column;
   padding: clamp(16px, 4.5vw, 26px) clamp(16px, 5.2vw, 28px);
-  scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
   --pg: #a78bfa;
 }
@@ -964,3 +963,26 @@ body.ar2026-lock { overflow: hidden !important; }
   #ar2026-overlay .ar-cov-moon, #ar2026-overlay .ar-cov-moon2 { animation: none; }
 }
 #ar2026-overlay[hidden] { display: none; }
+
+/* ===== 覆盖酒馆全局滚动条与渐变大数字兼容 ===== */
+#ar2026-overlay .ar-page::-webkit-scrollbar { width: 4px; height: 4px; background: transparent; scrollbar-gutter: auto; }
+#ar2026-overlay .ar-page::-webkit-scrollbar-track,
+#ar2026-overlay .ar-page::-webkit-scrollbar-track:hover { background: transparent; box-shadow: none; }
+#ar2026-overlay .ar-page::-webkit-scrollbar-thumb,
+#ar2026-overlay .ar-page::-webkit-scrollbar-thumb:vertical,
+#ar2026-overlay .ar-page::-webkit-scrollbar-thumb:horizontal {
+  background-color: rgba(255, 255, 255, 0.16);
+  border: none;
+  border-radius: 99px;
+  box-shadow: none;
+  min-height: 24px;
+  background-clip: padding-box;
+}
+#ar2026-overlay .ar-page::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.3); }
+#ar2026-overlay .ar-page::-webkit-scrollbar-corner { background: transparent; }
+#ar2026-overlay .ar-h1 em, #ar2026-overlay .ar-h2 em, #ar2026-overlay .ar-identity b {
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: none;
+}
+

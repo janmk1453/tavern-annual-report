@@ -460,7 +460,7 @@ function pUser(r) {
     ${pills([fmtInt(t.userMessages) + " 条消息", "平均 " + Math.round(r.avgUserChars) + " 字", r.longestUser ? "最长 " + fmtInt(r.longestUser.chars) + " 字" : ""])}
     ${emojis ? `<div class="ar-emoji-row">${emojis}</div>` : ""}
     ${r.longestUser ? `<blockquote class="ar-quote">${esc(r.longestUser.text)}</blockquote>` : ""}
-    <div class="ar-note">高频词按相邻两字统计，已过滤常见虚词。</div>`);
+    <div class="ar-note">高频词只统计你的发言，按相邻两字计数。</div>`);
 }
 
 function pChar(r) {

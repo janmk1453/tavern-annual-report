@@ -7,7 +7,7 @@ const STOP_CN = new Set([
   "的是", "了自", "我们", "你们", "他们", "她们", "这个", "那个", "什么", "怎么", "一个", "可以", "没有", "因为", "所以", "但是", "如果",
   "已经", "还是", "就是", "然后", "现在", "知道", "觉得", "不是", "只是", "这样", "那样", "时候", "出来", "一下", "起来", "的话", "这些",
   "那些", "这里", "那里", "其实", "应该", "可能", "好像", "或者", "而且", "不过", "还有", "虽然", "那么", "于是", "接着", "突然", "可是",
-  "似乎", "仿佛", "一样", "一直", "开始", "继续", "自己", "对方", "他们", "她们", "是否", "能否", "也许", "大概", "大约", "一定", "必须",
+  "似乎", "仿佛", "一样", "一直", "开始", "自己", "对方", "他们", "她们", "是否", "能否", "也许", "大概", "大约", "一定", "必须",
   "只是", "然而", "并且", "以及", "以外", "以上", "以下", "之中", "之间", "其中", "其他", "另外", "本来", "原来", "果然", "居然", "竟然",
   "甚至", "何况", "况且", "比如", "例如", "总之", "反正", "难道", "何必", "一点点", "看着", "说道", "但他", "但它", "只是", "只是", "只能",
   "一声", "一些", "一片", "一次", "一种", "一边", "一面", "一起", "一直", "一定", "一点", "两个", "三个人", "我们", "我的", "你的", "他的",
@@ -276,12 +276,14 @@ export class Aggregator {
       if (!isUser && (!this._longestChar || chars > this._longestChar.chars)) this._longestChar = { chars, ts, text: snippet(text, 70), isUser, name: owner ? owner.name : "" };
     }
 
-    this._collectWords(text);
-    this._collectEmoji(text);
+    if (isUser) {
+      this._collectWords(text, true);
+      this._collectEmoji(text);
+    }
     return { ts, chars, dur, day, isUser, isSystem };
   }
 
-  _collectWords(text) {
+  _collectWords(text, isUser) {
     if (!text) return;
     const sample = text.length > 400 ? text.slice(0, 400) : text;
     const cjkRuns = sample.match(/[\u4e00-\u9fff]+/g);
@@ -293,7 +295,7 @@ export class Aggregator {
           const b = arr[i + 1];
           if (STOP_CHAR.has(a) || STOP_CHAR.has(b)) continue;
           const bg = a + b;
-          if (STOP_CN.has(bg)) continue;
+          if (!isUser && STOP_CN.has(bg)) continue;
           this.words.set(bg, (this.words.get(bg) || 0) + 1);
         }
       }
