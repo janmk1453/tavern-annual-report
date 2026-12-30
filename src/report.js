@@ -7,7 +7,7 @@ import { buildReport } from "./aggregate.js";
 const YEAR = Number(globalThis.__AR2026_YEAR__) || 2026;
 const CACHE_KEY = "ar2026:report:" + YEAR;
 const CACHE_TTL = 1000 * 60 * 60 * 12;
-const CACHE_VERSION = 6;
+const CACHE_VERSION = 7;
 
 let activeOverlay = null;
 let activeKeyHandler = null;
@@ -579,7 +579,8 @@ function pChar(r) {
   const reasonTop = r.characters.slice().sort((a, b) => b.reasoningChars - a.reasoningChars).slice(0, 3).filter((c) => c.reasoningChars > 0);
   const rows = reasonTop.map((c) => ({ label: c.name, value: c.reasoningChars, display: fmtCompact(c.reasoningChars) + " 字" }));
   return pageShell("char", `
-    <h2 class="ar-h2">角色们说了 <em>${fmtCompact(t.charChars)}</em> 个字</h2>
+    <h2 class="ar-h2">角色们共说了 <em>${fmtCompact(t.charChars)}</em> 个字</h2>
+    <p class="ar-whisper">对不起，我不能生成违反……</p>
     ${pills([fmtInt(t.charMessages) + " 条回复", "平均 " + Math.round(r.avgCharChars) + " 字", hasReasoning ? "内心戏 " + fmtCompact(t.reasoningChars) + " 字" : "无内心戏数据"])}
     ${r.longestChar ? `<blockquote class="ar-quote ar-quote-lg">${esc(r.longestChar.text)}<cite>— ${esc(r.longestChar.name || "角色")} · ${esc(dateLabel(r.longestChar.ts))}</cite></blockquote>` : ""}
     ${rows.length ? rankRows(rows) : ""}`);
@@ -608,11 +609,22 @@ function pBadges(r) {
   const earned = (r.badges || []).filter((b) => b && b.name);
   const medals = earned.map((b, i) => `<div class="ar-medal" style="--mc:${colorFor(i)}"><i>${BADGE_EMOJI[b.id] || "🏅"}</i><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join("");
   const milestones = r.milestones.map((m) => `<li><span>第 ${fmtInt(m.count)} 条</span><b>${esc(m.name || "你")}：${esc(m.text)}</b></li>`).join("");
+  const uFirst = r.firstUser;
+  const uLast = r.lastUser;
+  const sameUserMsg = uFirst && uLast && uFirst.ts === uLast.ts && uFirst.text === uLast.text;
+  const saidItem = (label, u) => `<div class="ar-said-item"><span>${label} · ${esc(dateLabel(u.ts))}</span><p>${esc(u.text)}</p></div>`;
+  let said = "";
+  if (sameUserMsg) said = saidItem("今年唯一的一条", uFirst);
+  else if (uFirst || uLast) {
+    said = (uFirst ? saidItem("今年第一条", uFirst) : "") + (uLast ? saidItem("最后一条", uLast) : "");
+  }
+  const saidBlock = said ? `<div class="ar-said"><div class="ar-said-title">你说过的话</div>${said}</div>` : "";
   return pageShell("badges", `
     <h2 class="ar-h2">你的年度成就</h2>
     <p class="ar-lead">今年点亮了 <em>${earned.length}</em> 枚徽章</p>
     ${medals ? `<div class="ar-medal-grid">${medals}</div>` : `<p class="ar-lead">今年还没有点亮徽章，明年再战。</p>`}
-    ${milestones ? `<ul class="ar-timeline">${milestones}</ul>` : ""}`);
+    ${milestones ? `<ul class="ar-timeline">${milestones}</ul>` : ""}
+    ${saidBlock}`);
 }
 
 function pFinal(r) {
@@ -632,9 +644,9 @@ function pFinal(r) {
       <button class="ar-chip" id="ar-finish">回到酒馆</button>
     </div>
     <ul class="ar-notes">
-      <li>模型覆盖 ${pctText(r.coverage.model * 100)} · token 覆盖 ${pctText(r.coverage.token * 100)} · 耗时覆盖 ${pctText(r.coverage.duration * 100)}</li>
-      <li>token 为酒馆记录的估算值，不代表真实账单。</li>
-      <li>全部在本地生成，不联网、不上传。</li>
+      <li>token数为酒馆记录的估算值，不代表准确用量</li>
+      <li>本扩展不会上传任何数据</li>
+      <li>数据统计可能有缺漏，仅供娱乐</li>
     </ul>`);
 }
 

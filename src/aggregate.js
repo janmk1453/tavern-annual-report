@@ -121,6 +121,8 @@ export class Aggregator {
     this._longest = null;
     this._longestUser = null;
     this._longestChar = null;
+    this._firstUser = null;
+    this._lastUser = null;
     this._topSwipe = null;
     this._fastest = null;
     this._slowest = null;
@@ -340,6 +342,8 @@ export class Aggregator {
     }
 
     if (isTypedUser) {
+      if (!this._firstUser || ts < this._firstUser.ts) this._firstUser = { ts, text: snippet(text, 84), chars, name: owner ? owner.name : "" };
+      if (!this._lastUser || ts >= this._lastUser.ts) this._lastUser = { ts, text: snippet(text, 84), chars, name: owner ? owner.name : "" };
       this._collectWords(text, true);
       this._collectEmoji(text);
     }
@@ -536,6 +540,8 @@ export class Aggregator {
       longest: this._longest,
       longestUser: this._longestUser,
       longestChar: this._longestChar,
+      firstUser: this._firstUser,
+      lastUser: this._lastUser,
       topSwipe: this._topSwipe,
       fastest: this._fastest,
       slowest: this._slowest,

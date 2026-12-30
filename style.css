@@ -203,6 +203,7 @@ body.ar2026-lock { overflow: hidden !important; }
 #ar2026-overlay .ar-inner {
   position: relative;
   margin: auto 0;
+  flex-shrink: 0;
   width: 100%;
   max-width: 520px;
   align-self: center;
@@ -1284,6 +1285,15 @@ body.ar2026-lock { overflow: hidden !important; }
   #ar2026-overlay .ar-page[data-page="user"] .ar-visual-words { height: 248px; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; }
   #ar2026-overlay .ar-page[data-page="user"] .ar-visual-words .ar-wordcloud { transform: scale(0.8); transform-origin: top center; }
 }
+/* 第12页：今年第一条 / 最后一条用户发言 */
+#ar2026-overlay .ar-said { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08); }
+#ar2026-overlay .ar-said-title { font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; color: var(--ar-ink-faint); }
+#ar2026-overlay .ar-said-item { display: flex; flex-direction: column; gap: 3px; padding-left: 10px; border-left: 2px solid var(--pg); }
+#ar2026-overlay .ar-said-item span { font-size: 10.5px; letter-spacing: 0.03em; color: var(--pg); }
+#ar2026-overlay .ar-said-item p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ar-ink); overflow-wrap: anywhere; }
+/* 第13页：说明文字固定沉到页面内容区最底部 */
+#ar2026-overlay .ar-page[data-page="final"] .ar-inner { flex: 1 0 auto; margin: 0; }
+#ar2026-overlay .ar-page[data-page="final"] .ar-notes { margin-top: auto; padding-top: 18px; }
 @media (prefers-reduced-motion: reduce) {
   #ar2026-overlay .ar-planet-g, #ar2026-overlay .ar-planet-ring, #ar2026-overlay .ar-planet-glow, #ar2026-overlay .ar-gstar, #ar2026-overlay .ar-galaxy-orbit, #ar2026-overlay .ar-donut, #ar2026-overlay .ar-donut-center, #ar2026-overlay .ar-galaxy-tip.is-pop { animation: none !important; }
 }
