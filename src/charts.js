@@ -114,7 +114,8 @@ export function ringHtml(rate) {
     "<circle cx=\"42\" cy=\"42\" r=\"" + r + "\" fill=\"none\" stroke=\"rgba(255,255,255,0.12)\" stroke-width=\"8\"></circle>" +
     "<circle cx=\"42\" cy=\"42\" r=\"" + r + "\" fill=\"none\" stroke=\"url(#arGrad)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-dasharray=\"" + dash + " " + c.toFixed(1) + "\" transform=\"rotate(-90 42 42)\"></circle>" +
     "<defs><linearGradient id=\"arGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffb347\"></stop><stop offset=\"1\" stop-color=\"#34d399\"></stop></linearGradient></defs>" +
-    "<text x=\"42\" y=\"47\" text-anchor=\"middle\" class=\"ar-ring-text\">" + Math.round(p * 100) + "%</text>" +
+    "<text x=\"42\" y=\"43\" text-anchor=\"middle\" class=\"ar-ring-text\">" + Math.round(p * 100) + "%</text>" +
+    "<text x=\"42\" y=\"56\" text-anchor=\"middle\" class=\"ar-ring-sub\">缓存命中</text>" +
   "</svg>";
 }
 

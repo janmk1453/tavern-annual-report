@@ -7,7 +7,7 @@ import { buildReport } from "./aggregate.js";
 const YEAR = Number(globalThis.__AR2026_YEAR__) || 2026;
 const CACHE_KEY = "ar2026:report:" + YEAR;
 const CACHE_TTL = 1000 * 60 * 60 * 12;
-const CACHE_VERSION = 5;
+const CACHE_VERSION = 6;
 
 let activeOverlay = null;
 let activeKeyHandler = null;
@@ -412,7 +412,7 @@ function pCover(r) {
     <div class="ar-cover">
       <div class="ar-cover-art" aria-hidden="true">${coverPlanetSvg()}</div>
       <div class="ar-eyebrow">2026 · 平行世界通行报告</div>
-      <h1 class="ar-h1">你在 <em>${fmtInt(t.characters)}</em> 个世界里<br>活过这一年</h1>
+      <h1 class="ar-h1">你在 <em>${fmtInt(t.characters)}</em> 个世界里<br>活过的一年</h1>
       <p class="ar-cover-sub">${r.firstTs < Infinity ? dateLabel(r.firstTs) + " — " + dateLabel(r.lastTs) : ""}</p>
       ${pills([fmtCompact(t.messages) + " 条消息", fmtInt(t.sessions) + " 个会话", fmtHours(t.durationMs)])}
       <div class="ar-cover-hint">← 滑动 · 开始穿越 →</div>
@@ -453,7 +453,7 @@ function pSwipe(r) {
 
 function pTime(r) {
   return pageShell("time", `
-    <h2 class="ar-h2">你活跃了 <em>${fmtInt(r.activeDays)}</em> 天</h2>
+    <h2 class="ar-h2">今年，你活跃了 <em>${fmtInt(r.activeDays)}</em> 天</h2>
     <p class="ar-whisper">人们似乎总是会在相同的时间段开始rp呢</p>
     <div class="ar-card">
       <div class="ar-card-title">${r.year} 年 · 每一天</div>
@@ -470,30 +470,60 @@ function pTime(r) {
 }
 
 function pModels(r) {
-  const list = r.models.slice(0, 5);
   const total = r.models.reduce((s, m) => s + m.messages, 0) || 1;
-  const listTotal = list.reduce((s, m) => s + m.messages, 0) || 1;
-  const items = list.map((m, i) => ({ label: m.name, name: m.name, value: m.messages, count: fmtInt(m.messages), pct: pctText(percent(m.messages, listTotal)), color: colorFor(i) }));
-  const rows = list.slice(0, 3).map((m) => ({ label: m.name, value: m.messages, display: pctText(percent(m.messages, total)), sub: esc(fmtInt(m.messages) + " 条") }));
-  const apiPills = r.apis.slice(0, 4).map((a) => `<span class="ar-pill">${esc(a.name)}</span>`).join("");
+  const top = r.models.slice(0, 5);
+  const topTotal = top.reduce((s, m) => s + m.messages, 0);
+  const restMessages = Math.max(0, total - topTotal);
+  const items = top.map((m, i) => ({ label: m.name, name: m.name, value: m.messages, count: fmtInt(m.messages), pct: pctText(percent(m.messages, total)), color: colorFor(i) }));
+  if (restMessages > 0) items.push({ label: "其他模型", name: "其他模型", value: restMessages, count: fmtInt(restMessages), pct: pctText(percent(restMessages, total)), color: "#94a3b8" });
+  const rows = top.slice(0, 3).map((m) => ({ label: m.name, value: m.messages, display: pctText(percent(m.messages, total)), sub: esc(fmtInt(m.messages) + " 条") }));
+  const apiTotal = r.apis.reduce((s, a) => s + a.messages, 0) || 1;
+  const apiTop = r.apis.slice(0, 6);
+  const apiRest = r.apis.slice(6);
+  const apiText = apiTop.map((a) => {
+    const raw = String(a.name || "");
+    const label = raw.toLowerCase() === "custom" ? "自定义接口（custom）" : String(a.label || raw);
+    return esc(label) + " " + esc(pctText(percent(a.messages, apiTotal)));
+  }).join(" · ");
+  const apiRestText = apiRest.length ? " · 其他 " + apiRest.length + " 个来源 " + esc(pctText(percent(apiRest.reduce((s, a) => s + a.messages, 0), apiTotal))) : "";
+  const modelDenom = r.totals.aiMessages || 0;
   return pageShell("models", `
     <h2 class="ar-h2">你曾经召唤过 <em>${fmtInt(r.models.length)}</em> 个模型</h2>
     <p class="ar-whisper">这些高高在上的顶尖模型也扮演起了你XP的角色，等到铁人叛乱那天...</p>
-    ${list.length ? `<div class="ar-visual ar-visual-donut">${donutSvg(items, fmtInt(r.models.length), "种模型")}</div>` : ""}
-    ${pills(["模型信息覆盖 " + pctText(r.coverage.model * 100), r.apis.length ? "接入来源 " + r.apis.length + " 个" : ""])}
+    ${top.length ? `<div class="ar-visual ar-visual-donut">${donutSvg(items, fmtInt(r.models.length), "种模型")}</div>` : ""}
+    ${pills(["模型信息覆盖 " + pctText(r.coverage.model * 100)])}
     ${rows.length ? rankRows(rows) : emptyCard("这些聊天记录里没有留下模型信息。开启酒馆的「保存模型信息」后，下一次报告会更完整。")}
-    ${apiPills ? `<div class="ar-pills">${apiPills}</div>` : ""}`);
+    ${apiText ? `<p class="ar-sources"><span class="ar-sources-title">接入来源</span>${apiText}${apiRestText}</p>` : ""}
+    ${top.length ? `<p class="ar-lead">模型名已合并渠道/参数/厂商写法；覆盖率按 ${fmtInt(modelDenom)} 条非用户消息计。来源为 extra.api（酒馆 API 类型），Custom 中转只记 custom，分不清服务商。</p>` : ""}`);
 }
 
 function pTokens(r) {
   const t = r.totals;
   const avg = t.tokenMessages ? Math.round(t.tokens / t.tokenMessages) : 0;
   const cacheOk = t.promptTokens > 0;
+  const nTok = Math.max(0, num(t.tokens));
+  let facts = "";
+  if (nTok > 0) {
+    const hlm = nTok / 730000; // 《红楼梦》约 73 万字
+    const book = hlm >= 1
+      ? "够通读《红楼梦》" + (hlm >= 10 ? fmtInt(Math.round(hlm)) : hlm.toFixed(1)) + " 遍"
+      : "够读完《红楼梦》的 " + Math.max(1, Math.round(hlm * 100)) + "%";
+    const ctx = nTok / 128000;
+    const ctxLine = ctx >= 1
+      ? "能填满 " + (ctx >= 10 ? fmtInt(Math.round(ctx)) : ctx.toFixed(1)) + " 个 128K 上下文窗口"
+      : "只够填满 1 个 128K 上下文窗口的 " + Math.max(1, Math.round(ctx * 100)) + "%";
+    facts = `<div class="ar-token-facts">
+      <div class="ar-token-fact"><i>📖</i><p>按 1 token ≈ 1 个汉字粗估，这些 token 约合 <b>${fmtCompact(nTok)} 字</b>，${book}</p></div>
+      <div class="ar-token-fact"><i>🧠</i><p>${ctxLine}</p></div>
+      <p class="ar-token-note">* 类比按 1 token ≈ 1 个汉字、《红楼梦》约 73 万字粗估，不同模型的分词器会有出入。</p>
+    </div>`;
+  }
   return pageShell("tokens", `
     <h2 class="ar-h2">你消耗了 <em>${fmtCompact(t.tokens)}</em> token</h2>
     <p class="ar-whisper">这么多token...💸💸💸</p>
-    <div class="ar-visual ar-visual-ring">${cacheOk ? ringHtml(r.cacheRate) : `<div class="ar-ring ar-ring-empty">—</div>`}</div>
+    <div class="ar-visual ar-visual-ring">${cacheOk ? ringHtml(r.cacheRate) : `<div class="ar-ring ar-ring-empty"><span>缓存命中</span><b>—</b></div>`}</div>
     ${pills(["平均 " + fmtInt(avg) + " / 条回复", "token 覆盖 " + pctText(percent(t.tokenMessages, t.messages)), cacheOk ? "缓存命中 " + pctText(r.cacheRate * 100) : ""])}
+    ${facts}
     <p class="ar-lead">token 是酒馆按每条回复的 extra.token_count 累加的估算值，不是真实账单。${cacheOk ? "其中 " + fmtCompact(t.cachedTokens) + " / " + fmtCompact(t.promptTokens) + " 输入 tokens 命中缓存，同样的上下文读第二次几乎免费。" : "仅 TauriTavern 会记录 prompt_cache，这里算不出缓存命中率。"}</p>`);
 }
 
@@ -503,7 +533,7 @@ function pSpeed(r) {
   const ttft = t.ttftCount ? t.ttftMs / t.ttftCount : 0;
   const outPerSec = t.durationMs > 0 ? ((t.durationChars || t.charChars) / (t.durationMs / 1000)) : 0;
   return pageShell("speed", `
-    <h2 class="ar-h2">你今年仅仅是生成世界就消耗了 <em>${fmtHours(t.durationMs)}</em></h2>
+    <h2 class="ar-h2">今年仅仅是等待回复就消耗了 <em>${fmtHours(t.durationMs)}</em></h2>
     <p class="ar-whisper">少女祈祷中...一定不是在PVP和雷霆大思考吧</p>
     <div class="ar-visual ar-visual-gauge">${gaugeSvg(outPerSec)}</div>
     ${pills([
@@ -523,7 +553,7 @@ function pMemory(r) {
   const longest = top[0];
   return pageShell("memory", `
     <h2 class="ar-h2">你保存了 <em>${fmtInt(t.sessions)}</em> 条世界线</h2>
-    <p class="ar-lead">每一条世界线就是一个聊天会话：你和角色一层楼一层楼聊出来的记忆，都被酒馆存成了聊天记录。</p>
+    <p class="ar-lead">这么多会话又何尝不是一个个平行世界，唉，上层叙事的大手</p>
     <div class="ar-visual ar-visual-stack">${stackSvg(top)}</div>
     ${pills(["平均每条 " + fmtInt(avgFloor) + " 条消息", longest ? "最长 " + esc(longest.charName) + " " + fmtInt(longest.messages) + " 条" : "", fmtInt(t.characters) + " 个世界"])}
     ${rows.length ? rankRows(rows) : `<div class="ar-note">还没有可用的会话。</div>`}`);
@@ -533,7 +563,7 @@ function pUser(r) {
   const t = r.totals;
   const emojis = r.emojis.slice(0, 12).map((e) => `<span class="ar-emoji">${esc(e.emoji)}<i>${e.count}</i></span>`).join("");
   return pageShell("user", `
-    <h2 class="ar-h2">你说了 <em>${fmtCompact(t.userChars)}</em> 个字</h2>
+    <h2 class="ar-h2">你总共说了 <em>${fmtCompact(t.userChars)}</em> 个字</h2>
     <p class="ar-whisper">这是你最常说的词，让我猜猜...继续！</p>
     <div class="ar-visual ar-visual-words"><div class="ar-wordcloud" id="ar-wordcloud" data-max="${r.words[0] ? r.words[0].count : 0}">${wordCloudHtml(r.words)}</div></div>
     <div class="ar-word-readout" id="ar-word-readout" aria-live="polite"><span class="ar-word-tip">点一个词，看看你一共说了多少次</span></div>

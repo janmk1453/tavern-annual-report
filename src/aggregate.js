@@ -29,13 +29,64 @@ export function parseChatName(fileName) {
   return { raw, charName: m[1].trim(), createdAt: ts };
 }
 
+// 酒馆的 extra.api 是「API 类型 / chat completion source」，不是具体服务商。
+const API_LABELS = {
+  openai: "OpenAI",
+  claude: "Claude",
+  openrouter: "OpenRouter",
+  deepseek: "DeepSeek",
+  makersuite: "Google AI Studio",
+  vertexai: "Google Vertex AI",
+  gemini: "Google Gemini",
+  custom: "自定义接口",
+  ollama: "Ollama",
+  textgenerationwebui: "文本生成 WebUI",
+  kobold: "KoboldAI",
+  koboldhorde: "KoboldAI Horde",
+  novel: "NovelAI",
+  windowai: "WindowAI"
+};
+
+const MODEL_ROUTE_SEGMENTS = new Set(["pro", "free", "beta", "alpha", "plus", "team", "fast", "turbo", "thinking", "reasoning", "openrouter", "router", "gateway", "proxy", "relay", "compatible", "auto", "default", "standard", "premium", "lite"]);
+const MODEL_VENDORS = new Set(["deepseek-ai", "deepseek", "qwen", "google", "openai", "anthropic", "meta-llama", "mistralai", "mistral", "moonshotai", "moonshot-ai", "moonshot", "minimax", "minimaxai", "z-ai", "x-ai", "xai", "baidu", "tencent", "alibaba", "nvidia", "cohere", "microsoft", "ai21labs", "ai21", "tiiuae", "inclusionai", "thudm", "01-ai", "internlm", "liquid", "allenai", "arcee-ai", "amd", "ibm-granite", "ibm", "unsloth", "nousresearch", "teknium", "cognitivecomputations", "gryphe", "sao10k", "undi95", "thebloke", "bartowski", "lmstudio-community", "modelstore", "openchat", "togethercomputer", "perplexity-ai", "perplexity", "stepfun", "bytedance-seed", "bytedance", "hunyuan"]);
+
+function stripModelRoute(s) {
+  const parts = s.split("/").filter(Boolean);
+  while (parts.length > 1) {
+    const head = parts[0].toLowerCase();
+    const restLow = parts.slice(1).join("/").toLowerCase();
+    const tokens = head.split(/[^a-z0-9]+/).filter((x) => x.length >= 3);
+    const named = tokens.some((tok) => restLow.includes(tok));
+    if (MODEL_ROUTE_SEGMENTS.has(head) || MODEL_VENDORS.has(head) || named) { parts.shift(); continue; }
+    break;
+  }
+  return parts.join("/");
+}
+
+// 合并同一模型在不同网关下的写法：[OR]minimax-m3、deepseek-ai/DeepSeek-V4-Flash、
+// deepseek/deepseek-v4-flash?provider=xxx/低温 等，都归到同一个模型名。
+export function cleanModelName(raw) {
+  let s = String(raw == null ? "" : raw).trim();
+  if (!s) return { key: "", label: "" };
+  s = s.replace(/^(?:\[[^\]]{1,24}\]\s*)+/, "").replace(/[?#].*$/, "").trim();
+  s = stripModelRoute(s).replace(/\s+/g, " ").trim();
+  if (!s) return { key: "", label: "" };
+  return { key: s.toLowerCase(), label: s };
+}
+
+export function apiLabel(raw) {
+  const k = String(raw == null ? "" : raw).trim();
+  if (!k) return "";
+  return API_LABELS[k.toLowerCase()] || k;
+}
+
 export class Aggregator {
   constructor(year) {
     this.year = year;
     this.yearStart = new Date(year, 0, 1).getTime();
     this.yearEnd = new Date(year + 1, 0, 1).getTime();
     this.totals = {
-      messages: 0, userMessages: 0, charMessages: 0, systemMessages: 0,
+      messages: 0, userMessages: 0, charMessages: 0, systemMessages: 0, aiMessages: 0,
       userChars: 0, charChars: 0,
       durationMs: 0, durationCount: 0, durationChars: 0,
       tokens: 0, tokenMessages: 0,
@@ -176,6 +227,7 @@ export class Aggregator {
     const d = new Date(ts);
 
     t.messages++;
+    if (!isUser) t.aiMessages++;
     if (isSystem) t.systemMessages++;
     else if (isUser) { if (isTypedUser) { t.userMessages++; t.userChars += chars; } }
     else { t.charMessages++; t.charChars += chars; }
@@ -231,25 +283,29 @@ export class Aggregator {
     const ttft = num(extra.time_to_first_token);
     if (ttft > 0) { t.ttftMs += ttft; t.ttftCount++; }
 
-    const model = extra.model != null ? String(extra.model).trim() : "";
+    const rawModel = extra.model != null ? String(extra.model).trim() : "";
+    const modelInfo = rawModel ? cleanModelName(rawModel) : { key: "", label: "" };
+    const model = modelInfo.key;
     if (model) {
       t.modelMessages++;
       let mm = this.models.get(model);
-      if (!mm) { mm = { name: model, messages: 0, chars: 0, durationMs: 0, tokens: 0, firstTs: ts, lastTs: ts }; this.models.set(model, mm); }
+      if (!mm) { mm = { key: model, name: modelInfo.label, variants: new Map(), messages: 0, chars: 0, durationMs: 0, tokens: 0, firstTs: ts, lastTs: ts }; this.models.set(model, mm); }
+      mm.variants.set(rawModel, (mm.variants.get(rawModel) || 0) + 1);
       mm.messages++; mm.chars += chars; mm.tokens += tc > 0 ? tc : 0; mm.durationMs += dur;
       if (ts < mm.firstTs) mm.firstTs = ts;
       if (ts > mm.lastTs) mm.lastTs = ts;
       if (model !== this._lastModelPushed) {
         this._lastModelPushed = model;
-        this.modelTimeline.push({ ts, model });
+        this.modelTimeline.push({ ts, model: modelInfo.label });
       }
     }
 
-    const api = extra.api != null ? String(extra.api).trim() : "";
-    if (api) {
+    const rawApi = extra.api != null ? String(extra.api).trim() : "";
+    const apiKey = rawApi.toLowerCase();
+    if (apiKey) {
       t.apiMessages++;
-      let a = this.apis.get(api);
-      if (!a) { a = { name: api, messages: 0, chars: 0, firstTs: ts, lastTs: ts }; this.apis.set(api, a); }
+      let a = this.apis.get(apiKey);
+      if (!a) { a = { name: rawApi, label: apiLabel(rawApi), messages: 0, chars: 0, firstTs: ts, lastTs: ts }; this.apis.set(apiKey, a); }
       a.messages++; a.chars += chars;
       if (ts < a.firstTs) a.firstTs = ts;
       if (ts > a.lastTs) a.lastTs = ts;
@@ -265,7 +321,11 @@ export class Aggregator {
       owner.durationMs += dur;
       owner.tokens += tc > 0 ? tc : 0;
       owner.reasoningChars += rchars;
-      if (model) owner.models.set(model, (owner.models.get(model) || 0) + 1);
+      if (model) {
+        const pm = owner.models.get(model);
+        if (pm) pm.count++;
+        else owner.models.set(model, { key: model, name: modelInfo.label, count: 1 });
+      }
     }
 
     this._count++;
@@ -377,11 +437,15 @@ export class Aggregator {
       tags: c.tags,
       fav: c.fav,
       createdAt: c.createdAt,
-      models: Array.from(c.models.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+      models: Array.from(c.models.values()).sort((a, b) => b.count - a.count),
       avgChars: c.messages ? Math.round(c.chars / c.messages) : 0
     })).sort((a, b) => b.messages - a.messages);
 
-    const models = Array.from(this.models.values()).sort((a, b) => b.messages - a.messages);
+    const models = Array.from(this.models.values()).map((mm) => {
+      let topRaw = "", topCount = -1;
+      for (const [raw, n] of mm.variants) if (n > topCount) { topCount = n; topRaw = raw; }
+      return { key: mm.key, name: cleanModelName(topRaw).label || mm.name, messages: mm.messages, chars: mm.chars, durationMs: mm.durationMs, tokens: mm.tokens, firstTs: mm.firstTs, lastTs: mm.lastTs, rawCount: mm.variants.size };
+    }).sort((a, b) => b.messages - a.messages);
     const apis = Array.from(this.apis.values()).sort((a, b) => b.messages - a.messages);
     const sessions = this.sessions.slice().sort((a, b) => b.messages - a.messages);
     const groups = this.groups.slice().sort((a, b) => b.messages - a.messages);
@@ -403,6 +467,7 @@ export class Aggregator {
     const groupMessages = groups.reduce((s, g) => s + g.messages, 0);
     const avgDuration = t.durationCount ? t.durationMs / t.durationCount : 0;
     const modelsUsed = models.length;
+    const modelDenom = t.aiMessages;
     const topSwipeChar = chars.slice().sort((a, b) => b.swipes - a.swipes)[0] || null;
     const topSwipeRateChar = chars.filter((c) => c.messages >= 20).slice().sort((a, b) => (b.swipes / b.messages) - (a.swipes / a.messages))[0] || null;
 
@@ -482,7 +547,7 @@ export class Aggregator {
       cacheRate,
       avgDuration,
       coverage: {
-        model: t.messages ? t.modelMessages / t.messages : 0,
+        model: modelDenom ? t.modelMessages / modelDenom : 0,
         token: t.messages ? t.tokenMessages / t.messages : 0,
         duration: t.messages ? t.durationCount / t.messages : 0,
         reasoning: t.messages ? t.reasoningCount / t.messages : 0,
