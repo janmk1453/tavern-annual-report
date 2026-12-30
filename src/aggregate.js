@@ -168,13 +168,16 @@ export class Aggregator {
     const text = stripHtml(m.mes);
     const chars = countChars(text);
     const extra = (m.extra && typeof m.extra === "object") ? m.extra : {};
+    // 只有「用户亲手发进聊天」的普通消息才参与词频/表情统计。
+    // 系统、旁白/评论、/send 等命令或插件写入的用户侧消息都会带 is_system、extra.type 或 compact 标记，需要排除。
+    const isTypedUser = isUser && !isSystem && !extra.type && extra.isSmallSys !== true;
     const swipes = Array.isArray(m.swipes) ? Math.max(0, m.swipes.length - 1) : 0;
     const day = dayKey(ts);
     const d = new Date(ts);
 
     t.messages++;
     if (isSystem) t.systemMessages++;
-    else if (isUser) { t.userMessages++; t.userChars += chars; }
+    else if (isUser) { if (isTypedUser) { t.userMessages++; t.userChars += chars; } }
     else { t.charMessages++; t.charChars += chars; }
 
     this.byDay.set(day, (this.byDay.get(day) || 0) + 1);
@@ -256,7 +259,7 @@ export class Aggregator {
       owner.messages++;
       owner.chars += chars;
       owner.days.add(day);
-      if (isUser) owner.userMessages++; else if (!isSystem) owner.charMessages++;
+      if (isTypedUser) owner.userMessages++; else if (isUser) { /* 注入的用户侧消息不计入化身统计 */ } else if (!isSystem) owner.charMessages++;
       if (ts < owner.firstTs) owner.firstTs = ts;
       if (ts > owner.lastTs) owner.lastTs = ts;
       owner.durationMs += dur;
@@ -272,11 +275,11 @@ export class Aggregator {
 
     if (!isSystem) {
       if (!this._longest || chars > this._longest.chars) this._longest = { chars, ts, text: snippet(text, 70), isUser, name: owner ? owner.name : "" };
-      if (isUser && (!this._longestUser || chars > this._longestUser.chars)) this._longestUser = { chars, ts, text: snippet(text, 70), isUser, name: owner ? owner.name : "" };
+      if (isTypedUser && (!this._longestUser || chars > this._longestUser.chars)) this._longestUser = { chars, ts, text: snippet(text, 70), isUser, name: owner ? owner.name : "" };
       if (!isUser && (!this._longestChar || chars > this._longestChar.chars)) this._longestChar = { chars, ts, text: snippet(text, 70), isUser, name: owner ? owner.name : "" };
     }
 
-    if (isUser) {
+    if (isTypedUser) {
       this._collectWords(text, true);
       this._collectEmoji(text);
     }

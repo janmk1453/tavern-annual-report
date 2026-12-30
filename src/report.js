@@ -7,7 +7,7 @@ import { buildReport } from "./aggregate.js";
 const YEAR = Number(globalThis.__AR2026_YEAR__) || 2026;
 const CACHE_KEY = "ar2026:report:" + YEAR;
 const CACHE_TTL = 1000 * 60 * 60 * 12;
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 
 let activeOverlay = null;
 let activeKeyHandler = null;
@@ -494,7 +494,7 @@ function pUser(r) {
     ${pills([fmtInt(t.userMessages) + " 条消息", "平均 " + Math.round(r.avgUserChars) + " 字", r.longestUser ? "最长 " + fmtInt(r.longestUser.chars) + " 字" : ""])}
     ${emojis ? `<div class="ar-emoji-row">${emojis}</div>` : ""}
     ${r.longestUser ? `<blockquote class="ar-quote">${esc(r.longestUser.text)}</blockquote>` : ""}
-    <div class="ar-note">高频词只统计你的发言，按相邻两字计数；点一下词可以看总次数。</div>`);
+    <div class="ar-note">高频词只统计你亲手发进聊天的发言，按相邻两字计数；预设、世界书、插件注入的提示词不算。点一下词可以看总次数。</div>`);
 }
 
 function pChar(r) {
