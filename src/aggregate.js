@@ -1,6 +1,6 @@
 // 2026 年度报告 - 数据聚合（按消息重算，不依赖酒馆自带 stats）
 
-import { parseDate, dayKey, weekdayIndex, stripHtml, countChars, snippet, num } from "./util.js";
+import { parseDate, dayKey, weekdayIndex, stripHtml, countChars, snippet, middleSnippet, num } from "./util.js";
 import { listCharacters, listGroups, listCharacterChats, getChat, getGroupChat } from "./collect.js";
 
 const STOP_CN = new Set([
@@ -337,8 +337,8 @@ export class Aggregator {
 
     if (!isSystem) {
       if (!this._longest || chars > this._longest.chars) this._longest = { chars, ts, text: snippet(text, 70), isUser, name: owner ? owner.name : "" };
-      if (isTypedUser && (!this._longestUser || chars > this._longestUser.chars)) this._longestUser = { chars, ts, text: snippet(text, 70), isUser, name: owner ? owner.name : "" };
-      if (!isUser && (!this._longestChar || chars > this._longestChar.chars)) this._longestChar = { chars, ts, text: snippet(text, 70), isUser, name: owner ? owner.name : "" };
+      if (isTypedUser && (!this._longestUser || chars > this._longestUser.chars)) this._longestUser = { chars, ts, text: middleSnippet(text, 70), isUser, name: owner ? owner.name : "" };
+      if (!isUser && (!this._longestChar || chars > this._longestChar.chars)) this._longestChar = { chars, ts, text: middleSnippet(text, 70), isUser, name: owner ? owner.name : "" };
     }
 
     if (isTypedUser) {

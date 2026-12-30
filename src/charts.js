@@ -81,8 +81,8 @@ export function galaxySvg(characters) {
     const r = 1.6 + Math.sqrt(c.messages / maxMsg) * 4.6;
     const color = colorFor(i);
     parts.push('<g class="ar-planet-g" data-idx="' + i + '" style="--i:' + i + ';--cx:' + cx.toFixed(1) + 'px;--cy:' + cy.toFixed(1) + 'px" role="button" tabindex="0" aria-label="' + esc(c.name) + '，' + c.messages + ' 条消息">');
-    parts.push('<circle class="ar-planet-ring" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r + 1.15).toFixed(1) + '" fill="none" stroke="#ffffff" stroke-width="0.3" stroke-dasharray="0.85 1.05" stroke-linecap="round"></circle>');
-    parts.push('<circle class="ar-planet-glow" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r * 1.9).toFixed(1) + '" fill="' + color + '" opacity="0.16"></circle>');
+    parts.push('<circle class="ar-planet-ring" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r + 0.95).toFixed(1) + '" fill="none" stroke="#ffffff" stroke-width="0.22"></circle>');
+    parts.push('<circle class="ar-planet-glow" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r * 1.7).toFixed(1) + '" fill="' + color + '" opacity="0.12"></circle>');
     parts.push('<circle class="ar-planet" data-idx="' + i + '" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + color + '"><title>' + esc(c.name) + ' · ' + c.messages + ' 条</title></circle>');
     const left = cx > 78;
     const lx = left ? cx - r - 2.2 : cx + r + 2.2;

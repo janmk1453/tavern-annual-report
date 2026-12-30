@@ -1237,13 +1237,16 @@ body.ar2026-lock { overflow: hidden !important; }
 @keyframes ar-planet-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ar-planet-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.85px); } }
 #ar2026-overlay .ar-planet { transition: stroke 0.2s ease, opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.75, 0.25, 1); }
+#ar2026-overlay .ar-planet-g { outline: none; -webkit-tap-highlight-color: transparent; }
+#ar2026-overlay .ar-planet-g:focus, #ar2026-overlay .ar-planet-g:focus-visible { outline: none; }
 #ar2026-overlay .ar-planet-g:hover .ar-planet { transform: scale(1.1); stroke: #fff; stroke-width: 0.42; }
-#ar2026-overlay .ar-planet-g.is-on .ar-planet { transform: scale(1.05); stroke: rgba(255, 255, 255, 0.95); stroke-width: 0.32; }
+#ar2026-overlay .ar-planet-g.is-on .ar-planet { transform: scale(1.06); stroke: rgba(255, 255, 255, 0.95); stroke-width: 0.3; }
 #ar2026-overlay .ar-planet-glow { transition: opacity 0.35s ease; }
-#ar2026-overlay .ar-planet-g.is-on .ar-planet-glow { animation: ar-glow-pulse 2.6s ease-in-out infinite; }
-@keyframes ar-glow-pulse { 0%, 100% { opacity: 0.26; } 50% { opacity: 0.48; } }
-#ar2026-overlay .ar-planet-ring { opacity: 0; pointer-events: none; stroke: #fff; stroke-width: 0.3; transform-box: view-box; transform-origin: var(--cx) var(--cy); transition: opacity 0.25s ease; }
-#ar2026-overlay .ar-planet-g.is-on .ar-planet-ring { opacity: 0.92; animation: ar-orbit-spin 14s linear infinite; }
+#ar2026-overlay .ar-planet-g.is-on .ar-planet-glow { animation: ar-glow-pulse 3.2s ease-in-out infinite; }
+@keyframes ar-glow-pulse { 0%, 100% { opacity: 0.14; } 50% { opacity: 0.26; } }
+#ar2026-overlay .ar-planet-ring { opacity: 0; pointer-events: none; stroke: rgba(255, 255, 255, 0.9); stroke-width: 0.24; transform-box: view-box; transform-origin: var(--cx) var(--cy); transition: opacity 0.3s ease; }
+#ar2026-overlay .ar-planet-g.is-on .ar-planet-ring { opacity: 0.95; animation: ar-ring-pulse 2.8s ease-in-out infinite; }
+@keyframes ar-ring-pulse { 0%, 100% { opacity: 0.45; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.05); } }
 #ar2026-overlay .ar-planet-label { pointer-events: none; transition: opacity 0.2s ease; fill: #e2e8f0; paint-order: stroke; stroke: rgba(4, 8, 14, 0.72); stroke-width: 0.55; stroke-linejoin: round; }
 #ar2026-overlay .ar-planet-label.is-extra { opacity: 0; }
 #ar2026-overlay .ar-planet-g:hover .ar-planet-label, #ar2026-overlay .ar-planet-g.is-on .ar-planet-label { opacity: 1; fill: #ffffff; font-weight: 700; stroke: rgba(4, 8, 14, 0.85); stroke-width: 0.7; }
@@ -1274,12 +1277,34 @@ body.ar2026-lock { overflow: hidden !important; }
 #ar2026-overlay .ar-ring-sub { fill: var(--ar-ink-dim); font-size: 6px; font-weight: 600; letter-spacing: 0.06em; }
 #ar2026-overlay .ar-ring-empty { flex-direction: column; gap: 0; font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; }
 #ar2026-overlay .ar-ring-empty b { font-size: 22px; line-height: 1.1; font-weight: 800; color: var(--ar-ink-dim); }
-#ar2026-overlay .ar-token-facts { display: flex; flex-direction: column; gap: 5px; padding: 10px 13px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
-#ar2026-overlay .ar-token-fact { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.55; color: var(--ar-ink-dim); }
-#ar2026-overlay .ar-token-fact i { flex: 0 0 auto; font-style: normal; font-size: 13px; line-height: 1.45; }
-#ar2026-overlay .ar-token-fact p { margin: 0; }
-#ar2026-overlay .ar-token-fact b { color: var(--ar-ink); font-weight: 700; }
-#ar2026-overlay .ar-token-note { margin: 0; font-size: 10px; line-height: 1.5; color: var(--ar-ink-faint); }
+/* 第6/10页：类比卡片（token 折算 / 《三体》字数） */
+#ar2026-overlay .ar-ana { display: flex; flex-direction: column; gap: 10px; padding: 12px 13px 11px; border-radius: 18px; background: linear-gradient(145deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.035)); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.16); }
+#ar2026-overlay .ar-ana-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
+#ar2026-overlay .ar-ana-head span { font-size: 12.5px; font-weight: 700; color: var(--ar-ink); letter-spacing: 0.02em; }
+#ar2026-overlay .ar-ana-head i { font-style: normal; font-size: 10px; color: var(--ar-ink-faint); }
+#ar2026-overlay .ar-ana-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+#ar2026-overlay .ar-ana-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 11px; border-radius: 13px; background: rgba(8, 12, 20, 0.38); border: 1px solid rgba(255, 255, 255, 0.07); }
+#ar2026-overlay .ar-ana-top { display: flex; align-items: center; gap: 6px; font-size: 10.5px; letter-spacing: 0.04em; color: var(--ar-ink-dim); }
+#ar2026-overlay .ar-ana-ico { flex: 0 0 auto; font-style: normal; font-size: 15px; line-height: 1; }
+#ar2026-overlay .ar-ana-big { font-size: clamp(19px, 4.8vw, 24px); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; color: var(--ar-ink); font-variant-numeric: tabular-nums; text-shadow: none; }
+#ar2026-overlay .ar-ana-desc { font-size: 11px; line-height: 1.45; color: var(--ar-ink-dim); text-wrap: pretty; }
+#ar2026-overlay .ar-ana-bar { height: 4px; margin-top: 2px; border-radius: 99px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
+#ar2026-overlay .ar-ana-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--pg), #fff); opacity: 0.9; }
+#ar2026-overlay .ar-ana-tile small { font-size: 9.5px; line-height: 1.35; color: var(--ar-ink-faint); }
+#ar2026-overlay .ar-ana-book .ar-ana-big { color: #fde68a; }
+#ar2026-overlay .ar-ana-book .ar-ana-bar i { background: linear-gradient(90deg, #f59e0b, #fde68a); }
+#ar2026-overlay .ar-ana-ctx .ar-ana-big { color: #7dd3fc; }
+#ar2026-overlay .ar-ana-ctx .ar-ana-bar i { background: linear-gradient(90deg, #0ea5e9, #67e8f9); }
+#ar2026-overlay .ar-ana-note { margin: 0; font-size: 10px; line-height: 1.5; color: var(--ar-ink-faint); }
+#ar2026-overlay .ar-ana-santi .ar-ana-tile { padding: 12px 13px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(56, 189, 248, 0.08)); border-color: rgba(129, 140, 248, 0.24); }
+#ar2026-overlay .ar-ana-santi .ar-ana-big { font-size: clamp(24px, 6vw, 30px); background: linear-gradient(120deg, #c4b5fd, #e0f2fe 55%, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; }
+#ar2026-overlay .ar-ana-santi .ar-ana-bar i { background: linear-gradient(90deg, #818cf8, #67e8f9); }
+@media (max-width: 380px) {
+  #ar2026-overlay .ar-ana { padding: 10px 10px 9px; gap: 8px; }
+  #ar2026-overlay .ar-ana-tile { padding: 9px 9px; }
+  #ar2026-overlay .ar-ana-big { font-size: 18px; }
+  #ar2026-overlay .ar-ana-desc { font-size: 10.5px; }
+}
 @media (max-width: 380px) {
   #ar2026-overlay .ar-page[data-page="user"] .ar-inner { gap: 8px; }
   #ar2026-overlay .ar-page[data-page="user"] .ar-visual-words { height: 248px; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; }
@@ -1294,6 +1319,25 @@ body.ar2026-lock { overflow: hidden !important; }
 /* 第13页：说明文字固定沉到页面内容区最底部 */
 #ar2026-overlay .ar-page[data-page="final"] .ar-inner { flex: 1 0 auto; margin: 0; }
 #ar2026-overlay .ar-page[data-page="final"] .ar-notes { margin-top: auto; padding-top: 18px; }
+/* 第3/5/6页：窄屏一屏放下 5 条榜单与新类比卡 */
+@media (max-width: 420px) {
+  #ar2026-overlay .ar-page[data-page="models"] .ar-inner { gap: 4px; }
+  #ar2026-overlay .ar-page[data-page="models"] .ar-visual-donut svg { width: min(35vw, 128px); }
+  #ar2026-overlay .ar-page[data-page="models"] .ar-rank { padding: 2px 0; }
+  #ar2026-overlay .ar-page[data-page="models"] .ar-rank-bar { margin-top: 3px; }
+  #ar2026-overlay .ar-page[data-page="models"] .ar-rank-sub { margin-top: 1px; }
+  #ar2026-overlay .ar-page[data-page="models"] .ar-lead { font-size: 11px; line-height: 1.45; }
+}
+@media (max-width: 380px) {
+  #ar2026-overlay .ar-page[data-page="swipe"] .ar-inner { gap: 8px; }
+  #ar2026-overlay .ar-page[data-page="swipe"] .ar-visual-branches { height: 96px; }
+  #ar2026-overlay .ar-page[data-page="swipe"] .ar-rank { padding: 2px 0; }
+  #ar2026-overlay .ar-page[data-page="tokens"] .ar-inner { gap: 8px; }
+  #ar2026-overlay .ar-page[data-page="tokens"] .ar-visual-ring { padding: 0; }
+  #ar2026-overlay .ar-page[data-page="models"] .ar-inner { gap: 3px; }
+  #ar2026-overlay .ar-page[data-page="models"] .ar-visual-donut svg { width: min(33vw, 118px); }
+  #ar2026-overlay .ar-page[data-page="models"] .ar-rank { padding: 1px 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   #ar2026-overlay .ar-planet-g, #ar2026-overlay .ar-planet-ring, #ar2026-overlay .ar-planet-glow, #ar2026-overlay .ar-gstar, #ar2026-overlay .ar-galaxy-orbit, #ar2026-overlay .ar-donut, #ar2026-overlay .ar-donut-center, #ar2026-overlay .ar-galaxy-tip.is-pop { animation: none !important; }
 }

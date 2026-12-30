@@ -120,6 +120,28 @@ export function snippet(s, max) {
   return arr.slice(0, max).join("") + "…";
 }
 
+// 从长消息的中间取一段（尽量对齐到句子边界），比从开头截更容易摘到金句。
+export function middleSnippet(s, max) {
+  const t = String(s == null ? "" : s).trim();
+  const arr = Array.from(t);
+  const n = arr.length;
+  const m = Math.max(6, Math.floor(num(max)) || 70);
+  if (n <= m) return t;
+  let start = Math.floor((n - m) / 2);
+  let end = start + m;
+  const cuts = "。！？!?…\n，,；;：:";
+  const firstCut = Math.min(start + Math.floor(m * 0.35), end - 1);
+  for (let i = start; i <= firstCut; i++) {
+    if (cuts.includes(arr[i])) { start = i + 1; break; }
+  }
+  const lowEnd = start + Math.ceil((end - start) * 0.55);
+  for (let i = end - 1; i >= lowEnd; i--) {
+    if (cuts.includes(arr[i])) { end = i + 1; break; }
+  }
+  const body = arr.slice(start, end).join("").trim();
+  return (start > 0 ? "…" : "") + body + (end < n ? "…" : "");
+}
+
 export function percent(part, total) {
   if (!total) return 0;
   return Math.round((num(part) / num(total)) * 1000) / 10;

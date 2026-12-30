@@ -7,7 +7,7 @@ import { buildReport } from "./aggregate.js";
 const YEAR = Number(globalThis.__AR2026_YEAR__) || 2026;
 const CACHE_KEY = "ar2026:report:" + YEAR;
 const CACHE_TTL = 1000 * 60 * 60 * 12;
-const CACHE_VERSION = 7;
+const CACHE_VERSION = 8;
 
 let activeOverlay = null;
 let activeKeyHandler = null;
@@ -412,7 +412,7 @@ function pCover(r) {
     <div class="ar-cover">
       <div class="ar-cover-art" aria-hidden="true">${coverPlanetSvg()}</div>
       <div class="ar-eyebrow">2026 · 平行世界通行报告</div>
-      <h1 class="ar-h1">你在 <em>${fmtInt(t.characters)}</em> 个世界里<br>活过的一年</h1>
+      <h1 class="ar-h1">你在 <em>${fmtInt(t.characters)}</em> 个世界里<br>度过的2026</h1>
       <p class="ar-cover-sub">${r.firstTs < Infinity ? dateLabel(r.firstTs) + " — " + dateLabel(r.lastTs) : ""}</p>
       ${pills([fmtCompact(t.messages) + " 条消息", fmtInt(t.sessions) + " 个会话", fmtHours(t.durationMs)])}
       <div class="ar-cover-hint">← 滑动 · 开始穿越 →</div>
@@ -439,8 +439,8 @@ function pUniverse(r) {
 
 function pSwipe(r) {
   const t = r.totals;
-  const bySwipes = r.characters.slice().sort((a, b) => b.swipes - a.swipes).slice(0, 4).filter((c) => c.swipes > 0);
-  const rows = bySwipes.slice(0, 3).map((c) => ({ label: c.name, value: c.swipes, display: fmtInt(c.swipes) + " 次", sub: esc("重选率 " + pctText(percent(c.swipes, c.messages))) }));
+  const bySwipes = r.characters.slice().sort((a, b) => b.swipes - a.swipes).slice(0, 5).filter((c) => c.swipes > 0);
+  const rows = bySwipes.slice(0, 5).map((c) => ({ label: c.name, value: c.swipes, display: fmtInt(c.swipes) + " 次", sub: esc("重选率 " + pctText(percent(c.swipes, c.messages))) }));
   const branches = branchSvg(Math.max(8, Math.min(24, Math.round(Math.log10(Math.max(10, t.swipes)) * 9))));
   return pageShell("swipe", `
     <h2 class="ar-h2">你重选了 <em>${fmtInt(t.swipes)}</em> 次世界线</h2>
@@ -476,7 +476,7 @@ function pModels(r) {
   const restMessages = Math.max(0, total - topTotal);
   const items = top.map((m, i) => ({ label: m.name, name: m.name, value: m.messages, count: fmtInt(m.messages), pct: pctText(percent(m.messages, total)), color: colorFor(i) }));
   if (restMessages > 0) items.push({ label: "其他模型", name: "其他模型", value: restMessages, count: fmtInt(restMessages), pct: pctText(percent(restMessages, total)), color: "#94a3b8" });
-  const rows = top.slice(0, 3).map((m) => ({ label: m.name, value: m.messages, display: pctText(percent(m.messages, total)), sub: esc(fmtInt(m.messages) + " 条") }));
+  const rows = top.slice(0, 5).map((m) => ({ label: m.name, value: m.messages, display: pctText(percent(m.messages, total)), sub: esc(fmtInt(m.messages) + " 条") }));
   const apiTotal = r.apis.reduce((s, a) => s + a.messages, 0) || 1;
   const apiTop = r.apis.slice(0, 6);
   const apiRest = r.apis.slice(6);
@@ -505,17 +505,37 @@ function pTokens(r) {
   let facts = "";
   if (nTok > 0) {
     const hlm = nTok / 730000; // 《红楼梦》约 73 万字
-    const book = hlm >= 1
-      ? "够通读《红楼梦》" + (hlm >= 10 ? fmtInt(Math.round(hlm)) : hlm.toFixed(1)) + " 遍"
+    const fmtTimes = (v) => (v >= 100 ? fmtInt(Math.round(v)) : v.toFixed(1).replace(/\.0$/, ""));
+    const hlmDesc = hlm >= 1
+      ? "够把《红楼梦》通读 " + fmtTimes(hlm) + " 遍"
       : "够读完《红楼梦》的 " + Math.max(1, Math.round(hlm * 100)) + "%";
-    const ctx = nTok / 128000;
-    const ctxLine = ctx >= 1
-      ? "能填满 " + (ctx >= 10 ? fmtInt(Math.round(ctx)) : ctx.toFixed(1)) + " 个 128K 上下文窗口"
-      : "只够填满 1 个 128K 上下文窗口的 " + Math.max(1, Math.round(ctx * 100)) + "%";
-    facts = `<div class="ar-token-facts">
-      <div class="ar-token-fact"><i>📖</i><p>按 1 token ≈ 1 个汉字粗估，这些 token 约合 <b>${fmtCompact(nTok)} 字</b>，${book}</p></div>
-      <div class="ar-token-fact"><i>🧠</i><p>${ctxLine}</p></div>
-      <p class="ar-token-note">* 类比按 1 token ≈ 1 个汉字、《红楼梦》约 73 万字粗估，不同模型的分词器会有出入。</p>
+    const hlmPct = Math.min(100, Math.max(4, Math.round(hlm * 100)));
+    const ctx = nTok / 1000000;
+    const ctxPctNum = Math.max(0.1, Math.round(ctx * 1000) / 10);
+    const ctxBig = ctx >= 1 ? fmtTimes(ctx) + " 个" : ctxPctNum + "%";
+    const ctxDesc = ctx >= 1
+      ? "能填满 " + fmtTimes(ctx) + " 个 1M 上下文窗口"
+      : "只占 1 个 1M 上下文窗口的 " + ctxPctNum + "%";
+    const ctxPct = Math.min(100, Math.max(4, ctxPctNum));
+    facts = `<div class="ar-ana">
+      <div class="ar-ana-head"><span>这些 token 是什么概念？</span><i>按 1 token ≈ 1 个汉字粗估</i></div>
+      <div class="ar-ana-grid">
+        <div class="ar-ana-tile ar-ana-book">
+          <div class="ar-ana-top"><i class="ar-ana-ico">📖</i><span>折合文字</span></div>
+          <b class="ar-ana-big">${fmtCompact(nTok)} 字</b>
+          <span class="ar-ana-desc">${hlmDesc}</span>
+          <div class="ar-ana-bar"><i style="width:${hlmPct}%"></i></div>
+          <small>《红楼梦》≈ 73 万字</small>
+        </div>
+        <div class="ar-ana-tile ar-ana-ctx">
+          <div class="ar-ana-top"><i class="ar-ana-ico">🧠</i><span>1M 上下文窗口</span></div>
+          <b class="ar-ana-big">${ctxBig}</b>
+          <span class="ar-ana-desc">${ctxDesc}</span>
+          <div class="ar-ana-bar"><i style="width:${ctxPct}%"></i></div>
+          <small>窗口容量 ≈ 100 万 token</small>
+        </div>
+      </div>
+      <p class="ar-ana-note">* 类比按 1 token ≈ 1 个汉字、《红楼梦》约 73 万字、1M 上下文窗口 = 100 万 token 粗估，不同模型的分词器会有出入。</p>
     </div>`;
   }
   return pageShell("tokens", `
@@ -578,10 +598,33 @@ function pChar(r) {
   const hasReasoning = t.reasoningCount > 0;
   const reasonTop = r.characters.slice().sort((a, b) => b.reasoningChars - a.reasoningChars).slice(0, 3).filter((c) => c.reasoningChars > 0);
   const rows = reasonTop.map((c) => ({ label: c.name, value: c.reasoningChars, display: fmtCompact(c.reasoningChars) + " 字" }));
+  const nChars = Math.max(0, num(t.charChars));
+  let santi = "";
+  if (nChars > 0) {
+    const s = nChars / 900000; // 《三体》三部曲约 90 万字
+    const fmtTimes = (v) => (v >= 100 ? fmtInt(Math.round(v)) : v.toFixed(1).replace(/\.0$/, ""));
+    const sBig = s >= 1 ? fmtTimes(s) + " 遍" : Math.max(0.1, Math.round(s * 1000) / 10) + "%";
+    const sDesc = s >= 1
+      ? "角色们的输出，够把《三体》三部曲写完 " + fmtTimes(s) + " 遍"
+      : "角色们的输出，相当于《三体》三部曲的 " + Math.max(0.1, Math.round(s * 1000) / 10) + "%";
+    const sPct = Math.min(100, Math.max(4, Math.round(s * 1000) / 10));
+    santi = `<div class="ar-ana ar-ana-santi">
+      <div class="ar-ana-head"><span>角色们的输出，放在科幻里是什么量级？</span><i>《三体》三部曲 ≈ 90 万字</i></div>
+      <div class="ar-ana-tile">
+        <div class="ar-ana-top"><i class="ar-ana-ico">🌌</i><span>对比《三体》三部曲</span></div>
+        <b class="ar-ana-big">${sBig}</b>
+        <span class="ar-ana-desc">${sDesc}</span>
+        <div class="ar-ana-bar"><i style="width:${sPct}%"></i></div>
+        <small>按角色回复正文 ${fmtCompact(nChars)} 字统计</small>
+      </div>
+      <p class="ar-ana-note">* 类比按《三体》三部曲约 90 万字粗估，仅统计角色消息正文，不含思考过程。</p>
+    </div>`;
+  }
   return pageShell("char", `
     <h2 class="ar-h2">角色们共说了 <em>${fmtCompact(t.charChars)}</em> 个字</h2>
     <p class="ar-whisper">对不起，我不能生成违反……</p>
     ${pills([fmtInt(t.charMessages) + " 条回复", "平均 " + Math.round(r.avgCharChars) + " 字", hasReasoning ? "内心戏 " + fmtCompact(t.reasoningChars) + " 字" : "无内心戏数据"])}
+    ${santi}
     ${r.longestChar ? `<blockquote class="ar-quote ar-quote-lg">${esc(r.longestChar.text)}<cite>— ${esc(r.longestChar.name || "角色")} · ${esc(dateLabel(r.longestChar.ts))}</cite></blockquote>` : ""}
     ${rows.length ? rankRows(rows) : ""}`);
 }
