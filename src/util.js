@@ -69,8 +69,17 @@ export function parseDate(value) {
   if (m) {
     return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6], m[7] ? +m[7] : 0).getTime();
   }
-  m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
-  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime();
+  // ISO 8601 带时区（如 ST 新消息的 toISOString() 结果）：必须按真实偏移解析，
+  // 不能把 UTC 墙钟时间误当成本地时间，否则跨年/跨日边界会算错。
+  if (/^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}[ T]/.test(s) && /(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+    const t = Date.parse(s);
+    if (!Number.isNaN(t)) return t;
+  }
+  m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0), m[7] ? +m[7].padEnd(3, "0") : 0).getTime();
+  // ST 旧版/迁移数据里的美式本地时间 MM/DD/YYYY HH:mm:ss：显式按本地时间构造。
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (m) return new Date(+m[3], +m[1] - 1, +m[2], +m[4], +m[5], +(m[6] || 0)).getTime();
   const t = Date.parse(s);
   return Number.isNaN(t) ? null : t;
 }

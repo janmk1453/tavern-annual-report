@@ -20,7 +20,8 @@
 
 ## 提交前检查
 
-- `node --check index.js src/update.js src/report.js`
+- `node --check index.js src/update.js src/report.js src/util.js`
 - `node dev/test.mjs`
 - `node dev/test-update.mjs`
+- `node dev/test-year.mjs`
 - 涉及界面或更新流程时，用真实酒馆验证正常路径与失败路径。

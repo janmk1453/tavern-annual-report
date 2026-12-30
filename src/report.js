@@ -46,13 +46,22 @@ function updateProgress(overlay, p, label) {
   if (lab && label) lab.textContent = label;
 }
 
+export function cacheIsFresh(obj, now) {
+  if (!obj || obj.version !== CACHE_VERSION || !obj.report || !obj.at) return false;
+  if (now - obj.at > CACHE_TTL) return false;
+  // 跨年后的首次打开不能沿用旧年生成的缓存（可能漏掉跨年前最后几条消息）；
+  // 进入 2027 后重新生成并落盘的缓存（at >= 2027-01-01）仍可正常复用。
+  const yearEnd = new Date(YEAR + 1, 0, 1).getTime();
+  if (now >= yearEnd && obj.at < yearEnd) return false;
+  return true;
+}
+
 function readCache() {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const obj = JSON.parse(raw);
-    if (!obj || obj.version !== CACHE_VERSION || !obj.report || !obj.at) return null;
-    if (Date.now() - obj.at > CACHE_TTL) return null;
+    if (!cacheIsFresh(obj, Date.now())) return null;
     return obj.report;
   } catch (e) { return null; }
 }
@@ -424,7 +433,8 @@ function pUniverse(r) {
   const rest = r.characters.slice(1, 4);
   const total = r.totals.messages;
   const yearStart = new Date(r.year, 0, 1).getTime();
-  const newWorlds = r.characters.filter((c) => c.createdAt && c.createdAt >= yearStart).length;
+  const yearEnd = new Date(r.year + 1, 0, 1).getTime();
+  const newWorlds = r.characters.filter((c) => c.createdAt && c.createdAt >= yearStart && c.createdAt < yearEnd).length;
   const rows = rest.map((c) => ({ label: c.name, value: c.messages, display: fmtInt(c.messages) + " 条", sub: esc(c.days + " 天 · 占 " + pctText(percent(c.messages, total))) }));
   const tags = r.tags.slice(0, 8).map((t) => `<span class="ar-tag">${esc(t.tag)}</span>`).join("");
   return pageShell("universe", `
