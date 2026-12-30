@@ -534,7 +534,7 @@ function pUser(r) {
   const emojis = r.emojis.slice(0, 12).map((e) => `<span class="ar-emoji">${esc(e.emoji)}<i>${e.count}</i></span>`).join("");
   return pageShell("user", `
     <h2 class="ar-h2">你说了 <em>${fmtCompact(t.userChars)}</em> 个字</h2>
-    <p class="ar-whisper">让我猜猜...继续！</p>
+    <p class="ar-whisper">这是你最常说的词，让我猜猜...继续！</p>
     <div class="ar-visual ar-visual-words"><div class="ar-wordcloud" id="ar-wordcloud" data-max="${r.words[0] ? r.words[0].count : 0}">${wordCloudHtml(r.words)}</div></div>
     <div class="ar-word-readout" id="ar-word-readout" aria-live="polite"><span class="ar-word-tip">点一个词，看看你一共说了多少次</span></div>
     ${pills([fmtInt(t.userMessages) + " 条消息", "平均 " + Math.round(r.avgUserChars) + " 字", r.longestUser ? "最长 " + fmtInt(r.longestUser.chars) + " 字" : ""])}
@@ -918,7 +918,7 @@ function drawShareCard(canvas, r, state) {
     ctx.fillStyle = "#34d399";
     ctx.fillText(l2, M, closingTop + 170);
   }
-  const footText = r.year + ".SillyTavern/TauriTavern.年度报告.tavern-annual-report";
+  const footText = r.year + " · SillyTavern/TauriTavern · 年度报告 · tavern-annual-report";
   const ghSize = 30;
   const ghGap = 10;
   let footSize = 24;
@@ -989,7 +989,7 @@ function shareEditorHtml(r) {
               </div>
             </div>` : ""}
             ${row("author", "自定义用户名", "印在卡片上的署名")}
-            <div class="ar-sh-field">
+            <div class="ar-sh-field" data-field="author" hidden>
               <input type="text" class="ar-sh-input" data-text="authorName" maxlength="20" placeholder="输入想展示的名字，例如：旅人" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="自定义用户名">
             </div>
             ${hasKeywords ? row("keywords", "年度关键词", "你最高频的 6 个词与次数") : ""}
@@ -1039,6 +1039,8 @@ function openShareEditor(overlay, r) {
     if (cv) drawShareCard(cv, r, state);
   };
   const syncFields = () => {
+    const authorField = el.querySelector('.ar-sh-field[data-field="author"]');
+    if (authorField) authorField.hidden = !state.author;
     const closingField = el.querySelector('.ar-sh-field[data-field="closing"]');
     if (closingField) closingField.hidden = !state.closing;
     const achField = el.querySelector('.ar-sh-field[data-field="achievements"]');
