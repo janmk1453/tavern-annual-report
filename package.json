@@ -2,7 +2,7 @@
   "name": "ar2026-report",
   "private": true,
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "2026 年度报告酒馆扩展（开发用 package.json，酒馆不读取）",
   "license": "LicenseRef-MITNC-1.0"
 }
