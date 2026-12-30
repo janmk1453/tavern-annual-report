@@ -1,0 +1,66 @@
+# 2026 年度报告（酒馆扩展）
+
+把这一年在酒馆里的聊天记录，做成一本可以翻阅的《2026 · 平行世界通行报告》。
+
+<p align="center"><img src="preview/preview-0.png" width="240" alt="封面"> <img src="preview/preview-1.png" width="240" alt="宇宙星图"> <img src="preview/preview-12.png" width="240" alt="片尾"></p>
+
+- 独立扩展：不依赖其他扩展（包括 Api-Usage），不读写它的数据。
+- 兼容 SillyTavern（ST）与 TauriTavern（TT）。
+- 全部计算在浏览器本地完成，不联网、不上传。
+
+## 安装
+
+1. 把本文件夹整体复制到酒馆的第三方扩展目录：
+   - SillyTavern：`data/<你的用户>/extensions/third-party/2026-log/`（默认用户就是 `data/default-user/extensions/third-party/`）
+   - TauriTavern：其用户数据目录下的 `extensions/third-party/` 同理
+   - 文件夹名随意，只要里面有 `manifest.json`、`index.js`、`style.css`、`src/` 与 `assets/`。
+2. 刷新酒馆页面（或重启酒馆）。
+3. 打开报告：顶部 Extensions（扩展）菜单里的「✦ 2026 年度报告」，或扩展设置面板里的「打开报告」按钮。
+
+扩展不需要任何服务端改动，也没有额外依赖；`dev/`、`package.json` 只用于开发调试，可以不复制。
+
+## 使用
+
+- 共 13 页，从封面一路翻到片尾：封面 → 宇宙星图 → 世界线重选 → 穿越时刻表 → 造物主引擎 → 世界能量 → 世界启动速度 → 记忆与遗忘 → 你的化身 → 角色与内心戏 → 联合宇宙 → 年度成就 → 片尾。
+- 翻页方式：左右滑动 / 鼠标滚轮（一页到底后再滚才翻页）/ 键盘 ← → ↑ ↓ PageUp PageDown / 底部左右箭头 / 顶部圆点 / 触屏横向拖动。
+- 第一次打开会读取这一年（默认 2026 年）的聊天记录并聚合，有加载进度；结果缓存 12 小时，右上角「↻」可以强制重新生成；Esc 关闭。
+- 星图页的星球可以点，查看该角色/群聊的年度档案。
+- 片尾可以「保存分享卡」，导出 1080×1350 的 PNG。
+- 全部数据来自酒馆本地聊天文件：消息、日期、字数、swipe 次数、模型、api 来源、token 估算、生成耗时、reasoning、首字延迟、prompt cache 等；哪项数据缺失会在片尾的「数据说明」里写明覆盖比例。
+- token 来自酒馆记录的估算值，不等于真实账单；prompt cache 只有 TT 记录；首字延迟只有 ST 记录。
+
+## 目录
+
+```
+manifest.json      扩展清单
+index.js           扩展入口（扩展菜单 + 设置面板按钮）
+style.css          全部界面样式（含动画与响应式）
+src/util.js        格式化与日期工具
+src/collect.js     调用酒馆本地接口读角色/群聊/聊天文件
+src/aggregate.js   按 2026 年聚合统计（buildReport）
+src/charts.js      SVG/HTML 图形：星图、热力图、柱图、词云、环形、分支
+src/report.js      报告渲染、翻页交互、缓存、分享卡
+assets/            内置背景图（NASA 公有领域素材，见下）
+dev/               开发用：模拟数据、测试、演示页、静态服务器
+```
+
+## 素材来源与许可
+
+三张背景图来自 NASA 图片库（images.nasa.gov），属 NASA 公有领域内容，依据 NASA Media Usage Guidelines 使用，仅作装饰，不代表 NASA 对本扩展的认可或背书。
+
+- `assets/carina.jpg`：James Webb Space Telescope NIRCam Image of the “Cosmic Cliffs” in Carina Nebula（NASA, ESA, CSA, STScI）— https://images.nasa.gov/details/carina_nebula
+- `assets/deepfield.jpg`：Hubble Deep Field Image Unveils Myriad Galaxies Back to the Beginning of Time（NASA/STScI）— https://images.nasa.gov/details/PIA12110
+- `assets/pillars.jpg`：Hubble Goes High Def to Revisit the Iconic “Pillars of Creation”（NASA, ESA, and the Hubble Heritage Team, STScI/AURA）— https://images.nasa.gov/details/GSFC_20171208_Archive_e000842
+
+已为网页使用重新缩放并压缩为 JPEG，未改变画面内容。
+
+## 开发与自测
+
+- `node dev/test.mjs`：对聚合逻辑做模拟数据断言（不需要酒馆）。
+- `node dev/serve.mjs 8791` 启动静态服务器，打开 `http://127.0.0.1:8791/dev/demo.html`（`#0`～`#12` 直接跳到对应页），用假数据渲染整份报告。
+
+## 已知限制
+
+- 年份目前默认 2026；下一年需要改 `src/report.js` 里的 `YEAR`（或设 `globalThis.__AR2026_YEAR__`）。
+- 只读 `data/` 下的角色与群聊；不读酒馆自带的全时累计统计。
+- 规则的文字模板生成，没有调用任何 AI。

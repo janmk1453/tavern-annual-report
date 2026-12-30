@@ -1,0 +1,12 @@
+# 开发/临时产物
+node_modules/
+*.log
+dev/chrome-profile/
+dev/uassets/
+dev/shot-*.png
+preview/.chrome-profile/
+.research/
+
+# 系统文件
+.DS_Store
+Thumbs.db

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2026 年度报告 · 演示</title>
+<link rel="stylesheet" href="../style.css">
+<style>html, body { margin: 0; padding: 0; background: #04040a; height: 100%; }</style>
+</head>
+<body>
+<script type="module">
+import { buildMockReport } from "./mock.js";
+import { openReportWithData } from "../src/report.js";
+const report = buildMockReport(2026);
+window.__report = report;
+openReportWithData(report);
+if (location.hash) {
+  const n = Number(location.hash.slice(1));
+  const st = document.createElement("style");
+  st.textContent = "#ar2026-overlay .ar-track{transition:none !important} #ar2026-overlay .ar-page.is-active .ar-inner > *{animation:none !important}";
+  document.head.appendChild(st);
+  setTimeout(() => { const d = document.querySelectorAll(".ar-dot"); if (d[n]) d[n].click(); }, 300);
+}
+</script>
+</body>
+</html>
