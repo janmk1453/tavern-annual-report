@@ -1046,11 +1046,17 @@ body.ar2026-lock { overflow: hidden !important; }
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 10px;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) 12px calc(16px + env(safe-area-inset-left, 0px));
   background: linear-gradient(to bottom, rgba(8, 10, 14, 0.94), rgba(8, 10, 14, 0.66));
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
   backdrop-filter: blur(14px) saturate(1.3);
+}
+/* 部分移动端 WebView 会把页面画到状态栏下面，而 env() 仍返回 0：给标题栏留出兜底高度，避免按钮被状态栏裁切 */
+@media (max-width: 699px), (pointer: coarse) {
+  #ar2026-overlay .ar-sh-head {
+    padding-top: max(calc(12px + env(safe-area-inset-top, 0px)), 60px);
+  }
 }
 #ar2026-overlay .ar-sh-back {
   justify-self: start;
@@ -1128,6 +1134,34 @@ body.ar2026-lock { overflow: hidden !important; }
 #ar2026-overlay .ar-switch-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 #ar2026-overlay .ar-switch-text b { font-size: 14px; font-weight: 600; color: var(--ar-ink); }
 #ar2026-overlay .ar-switch-text small { font-size: 11.5px; color: var(--ar-ink-faint); }
+#ar2026-overlay .ar-sh-field { margin: -6px 0 10px 54px; }
+#ar2026-overlay .ar-sh-field[hidden] { display: none; }
+#ar2026-overlay .ar-sh-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.24);
+  color: var(--ar-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  box-shadow: none;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+#ar2026-overlay .ar-sh-input::placeholder { color: var(--ar-ink-faint); opacity: 0.8; }
+#ar2026-overlay .ar-sh-input:focus { border-color: rgba(255, 179, 71, 0.62); background: rgba(0, 0, 0, 0.34); box-shadow: 0 0 0 3px rgba(255, 179, 71, 0.14); }
+#ar2026-overlay .ar-sh-input:-webkit-autofill { -webkit-text-fill-color: var(--ar-ink); transition: background-color 9999s ease-out; }
+@media (max-width: 380px) {
+  #ar2026-overlay .ar-sh-field { margin-left: 0; }
+}
 #ar2026-overlay .ar-stat-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 10px; }
 #ar2026-overlay .ar-tagcheck { position: relative; cursor: pointer; }
 #ar2026-overlay .ar-tagcheck input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }

@@ -551,7 +551,7 @@ function pBadges(r) {
 
 function pFinal(r) {
   const t = r.totals;
-  const keywords = r.words.slice(0, 6).map((w) => esc(w.word));
+  const keywords = r.words.slice(0, 6).map((w) => esc(w.word) + " ×" + fmtInt(w.count) + "次");
   return pageShell("final", `
     <div class="ar-identity">
       <span>你的年度称号</span>
@@ -582,8 +582,8 @@ const SHARE_FONT = "system-ui, -apple-system, Segoe UI, PingFang SC, Microsoft Y
 const SHARE_STATS = [
   { key: "worlds", chip: "世界数", label: "个世界", value: (r) => fmtInt(r.totals.characters) },
   { key: "messages", chip: "消息数", label: "条消息", value: (r) => fmtInt(r.totals.messages) },
-  { key: "swipes", chip: "重选世界线", label: "次重选世界线", value: (r) => fmtInt(r.totals.swipes) },
-  { key: "sessions", chip: "世界线数", label: "条世界线", value: (r) => fmtInt(r.totals.sessions) },
+  { key: "swipes", chip: "重roll", label: "次重roll", value: (r) => fmtInt(r.totals.swipes) },
+  { key: "sessions", chip: "会话数", label: "条会话", value: (r) => fmtInt(r.totals.sessions) },
   { key: "days", chip: "活跃天数", label: "天活跃", value: (r) => fmtInt(r.activeDays) },
   { key: "tokens", chip: "世界能量", label: "点世界能量", value: (r) => fmtCompact(r.totals.tokens) }
 ];
@@ -591,10 +591,13 @@ const SHARE_STATS = [
 function defaultShareState() {
   return {
     identity: true,
+    author: false,
+    authorName: "",
     keywords: false,
     topWorld: false,
     topModel: false,
     closing: true,
+    closingText: "2027，世界线继续。",
     stats: { worlds: true, messages: true, swipes: true, sessions: true, days: false, tokens: false }
   };
 }
@@ -645,21 +648,27 @@ function drawShareCard(canvas, r, state) {
   const hero = (r.characters || [])[0];
   const topModel = (r.models || [])[0];
   const statList = SHARE_STATS.filter((s) => state.stats && state.stats[s.key]);
-  const words = (r.words || []).slice(0, 6).map((w) => w.word);
+  const words = (r.words || []).slice(0, 6);
   const showKeywords = !!state.keywords && words.length > 0;
   const showTopWorld = !!state.topWorld && !!hero;
   const showTopModel = !!state.topModel && !!topModel;
 
   const kwRows = [];
   if (showKeywords) {
-    ctx.font = "700 38px " + SHARE_FONT;
+    const chipPad = 22;
+    const innerGap = 10;
+    const gap = 14;
     let cur = [];
     let curW = 0;
-    const gap = 14;
     for (const w of words) {
-      const cw = Math.min(CW, Math.ceil(ctx.measureText(w).width) + 44);
+      ctx.font = "700 38px " + SHARE_FONT;
+      const wordW = Math.ceil(ctx.measureText(w.word).width);
+      const countText = "×" + fmtInt(w.count) + "次";
+      ctx.font = "500 28px " + SHARE_FONT;
+      const countW = Math.ceil(ctx.measureText(countText).width);
+      const cw = Math.min(CW, wordW + innerGap + countW + chipPad * 2);
       if (cur.length && curW + gap + cw > CW) { kwRows.push(cur); cur = []; curW = 0; }
-      cur.push({ word: w, w: cw });
+      cur.push({ word: w.word, countText, wordW, w: cw });
       curW += (cur.length > 1 ? gap : 0) + cw;
     }
     if (cur.length) kwRows.push(cur);
@@ -755,6 +764,13 @@ function drawShareCard(canvas, r, state) {
   fitCanvasText(ctx, subText, 920, "400", 40, 26);
   ctx.fillStyle = "#ffd9a3";
   ctx.fillText(subText, M, 380);
+  const authorName = String(state.authorName || "").trim();
+  if (state.author && authorName) {
+    const authorLine = "—— " + authorName;
+    fitCanvasText(ctx, authorLine, 740, "500", 32, 20);
+    ctx.fillStyle = "#f0c98a";
+    ctx.fillText(authorLine, M, 444);
+  }
 
   // 年度数据
   if (statList.length) {
@@ -777,7 +793,7 @@ function drawShareCard(canvas, r, state) {
     drawShareInfo(ctx, M, worldTop, CW, "最亮的世界", hero.name + " · " + fmtInt(hero.messages) + " 条消息");
   }
   if (showTopModel) {
-    drawShareInfo(ctx, M, modelTop, CW, "最常用的造物主引擎", topModel.name + " · " + fmtInt(topModel.messages) + " 次");
+    drawShareInfo(ctx, M, modelTop, CW, "最常用的模型", topModel.name + " · " + fmtInt(topModel.messages) + " 次");
   }
   if (showKeywords) {
     ctx.fillStyle = "#f0c98a";
@@ -795,8 +811,10 @@ function drawShareCard(canvas, r, state) {
         ctx.stroke();
         ctx.font = "700 38px " + SHARE_FONT;
         ctx.fillStyle = "#ffe3b8";
-        const tw = ctx.measureText(it.word).width;
-        ctx.fillText(it.word, x + (it.w - tw) / 2, chipTop + 45);
+        ctx.fillText(it.word, x + 22, chipTop + 45);
+        ctx.font = "500 28px " + SHARE_FONT;
+        ctx.fillStyle = "#f0c98a";
+        ctx.fillText(it.countText, x + 22 + it.wordW + 10, chipTop + 45);
         x += it.w + 14;
       }
       chipTop += 64 + 14;
@@ -807,9 +825,10 @@ function drawShareCard(canvas, r, state) {
     fitCanvasText(ctx, l1, CW, "400", 44, 28);
     ctx.fillStyle = "#f3ead9";
     ctx.fillText(l1, M, closingTop + 100);
+    const l2 = String(state.closingText || "").trim() || "2027，世界线继续。";
+    fitCanvasText(ctx, l2, CW, "400", 34, 20);
     ctx.fillStyle = "#34d399";
-    ctx.font = "34px " + SHARE_FONT;
-    ctx.fillText("2027，世界线继续。", M, closingTop + 170);
+    ctx.fillText(l2, M, closingTop + 170);
   }
   ctx.fillStyle = "#8a8478";
   ctx.font = "24px " + SHARE_FONT;
@@ -858,10 +877,17 @@ function shareEditorHtml(r) {
           <div class="ar-sh-group">
             <div class="ar-sh-label">展示哪些内容</div>
             ${row("identity", "年度称号", "称号与上榜理由")}
-            ${hasKeywords ? row("keywords", "年度关键词", "你最高频的 6 个词") : ""}
+            ${row("author", "自定义用户名", "印在卡片上的署名")}
+            <div class="ar-sh-field">
+              <input type="text" class="ar-sh-input" data-text="authorName" maxlength="20" placeholder="输入想展示的名字，例如：旅人" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="自定义用户名">
+            </div>
+            ${hasKeywords ? row("keywords", "年度关键词", "你最高频的 6 个词与次数") : ""}
             ${hasWorld ? row("topWorld", "最亮的世界", "今年最活跃的角色卡") : ""}
-            ${hasModel ? row("topModel", "最常用的引擎", "今年调用最多的模型") : ""}
-            ${row("closing", "结尾寄语", "2027，世界线继续")}
+            ${hasModel ? row("topModel", "最常用的模型", "今年调用最多的模型") : ""}
+            ${row("closing", "结尾寄语", "卡片底部的收尾句")}
+            <div class="ar-sh-field" data-field="closing">
+              <input type="text" class="ar-sh-input" data-text="closingText" maxlength="32" placeholder="2027，世界线继续。" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="结尾寄语">
+            </div>
           </div>
           <div class="ar-sh-group">
             <div class="ar-sh-label">年度数据 <span>勾选要上的数字</span></div>
@@ -890,16 +916,34 @@ function openShareEditor(overlay, r) {
     const cv = el.querySelector("#ar-share-preview");
     if (cv) drawShareCard(cv, r, state);
   };
+  const syncFields = () => {
+    const closingField = el.querySelector('.ar-sh-field[data-field="closing"]');
+    if (closingField) closingField.hidden = !state.closing;
+  };
   el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
   el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
+  el.querySelectorAll("input[data-text]").forEach((inp) => { inp.value = state[inp.dataset.text] || ""; });
   el.addEventListener("change", (ev) => {
     const inp = ev.target;
     if (!inp || inp.tagName !== "INPUT") return;
-    if (inp.dataset.block) state[inp.dataset.block] = inp.checked;
+    if (inp.dataset.block) { state[inp.dataset.block] = inp.checked; syncFields(); }
     else if (inp.dataset.stat) state.stats[inp.dataset.stat] = inp.checked;
+    else if (inp.dataset.text) state[inp.dataset.text] = inp.value;
     redraw();
   });
-  activeShareEditor = { el, state, redraw };
+  el.addEventListener("input", (ev) => {
+    const inp = ev.target;
+    if (!inp || inp.tagName !== "INPUT" || !inp.dataset.text) return;
+    const key = inp.dataset.text;
+    state[key] = inp.value;
+    if (key === "authorName" && inp.value.trim() && !state.author) {
+      state.author = true;
+      const cb = el.querySelector('input[data-block="author"]');
+      if (cb) cb.checked = true;
+    }
+    redraw();
+  });
+  activeShareEditor = { el, state, redraw, syncFields };
   redraw();
 }
 
@@ -911,16 +955,14 @@ function closeShareEditor() {
 
 function resetShareEditor() {
   if (!activeShareEditor) return;
-  const { el, state, redraw } = activeShareEditor;
+  const { el, state, redraw, syncFields } = activeShareEditor;
   const def = defaultShareState();
-  state.identity = def.identity;
-  state.keywords = def.keywords;
-  state.topWorld = def.topWorld;
-  state.topModel = def.topModel;
-  state.closing = def.closing;
-  state.stats = def.stats;
+  for (const k of ["identity", "author", "authorName", "keywords", "topWorld", "topModel", "closing", "closingText"]) state[k] = def[k];
+  state.stats = { ...def.stats };
   el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
   el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
+  el.querySelectorAll("input[data-text]").forEach((inp) => { inp.value = state[inp.dataset.text] || ""; });
+  syncFields();
   redraw();
 }
 
