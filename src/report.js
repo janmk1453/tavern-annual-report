@@ -690,7 +690,13 @@ function pFinal(r) {
       <li>token数为酒馆记录的估算值，不代表准确用量</li>
       <li>本扩展不会上传任何数据</li>
       <li>数据统计可能有缺漏，仅供娱乐</li>
-    </ul>`);
+    </ul>
+    <div class="ar-repo">
+      <a class="ar-repo-link" href="https://github.com/janmk1453/tavern-annual-report" target="_blank" rel="noopener noreferrer" aria-label="项目仓库：GitHub">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="${GITHUB_MARK}"></path></svg>
+        <span>项目仓库：https://github.com/janmk1453/tavern-annual-report</span>
+      </a>
+    </div>`);
 }
 
 function buildPages(r) {
@@ -1013,10 +1019,11 @@ function drawShareCard(canvas, r, state) {
     ctx.font = footSize + "px " + SHARE_FONT;
   }
   const footW = ctx.measureText(footText).width;
+  const footX = W - M - (footW + ghGap + ghSize);
   ctx.fillStyle = "#8a8478";
-  ctx.fillText(footText, M, H - 40);
+  ctx.fillText(footText, footX, H - 40);
   ctx.save();
-  ctx.translate(M + footW + ghGap, H - 40 - 23);
+  ctx.translate(footX + footW + ghGap, H - 40 - 23);
   ctx.scale(ghSize / 16, ghSize / 16);
   ctx.fillStyle = "#8a8478";
   ctx.fill(new Path2D(GITHUB_MARK));
