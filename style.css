@@ -8,8 +8,14 @@ body.ar2026-lock { overflow: hidden !important; }
   --ar-line: rgba(255, 255, 255, 0.1);
   --ar-accent: #a78bfa;
   --ar-accent2: #5eead4;
+  /* 酒馆移动端把 body 设为 position: fixed，fixed 子层只写 inset: 0 会被算成 0 高；必须显式给高度 */
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  height: 100vh;
+  height: 100dvh;
   z-index: 30000;
   display: flex;
   align-items: center;
@@ -1030,7 +1036,12 @@ body.ar2026-lock { overflow: hidden !important; }
 /* ===== 自定义分享卡页面 ===== */
 #ar2026-overlay .ar-share-editor {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  height: 100vh;
+  height: 100dvh;
   z-index: 30010;
   display: flex;
   flex-direction: column;
