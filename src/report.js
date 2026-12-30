@@ -444,7 +444,8 @@ function pModels(r) {
   const rows = list.slice(0, 3).map((m) => ({ label: m.name, value: m.messages, display: pctText(percent(m.messages, total)), sub: esc(fmtInt(m.messages) + " 条") }));
   const apiPills = r.apis.slice(0, 4).map((a) => `<span class="ar-pill">${esc(a.name)}</span>`).join("");
   return pageShell("models", `
-    <h2 class="ar-h2">你召唤过 <em>${fmtInt(r.models.length)}</em> 位造物主引擎</h2>
+    <h2 class="ar-h2">你曾经召唤过 <em>${fmtInt(r.models.length)}</em> 个模型</h2>
+    <p class="ar-whisper">（这些高高在上的顶尖模型也扮演起了你XP的角色，等到铁人叛乱那天...）</p>
     ${list.length ? `<div class="ar-visual ar-visual-donut">${donutSvg(items, fmtInt(r.models.length), "种模型")}</div>` : ""}
     ${pills(["模型信息覆盖 " + pctText(r.coverage.model * 100), r.apis.length ? "接入来源 " + r.apis.length + " 个" : ""])}
     ${rows.length ? rankRows(rows) : emptyCard("这些聊天记录里没有留下模型信息。开启酒馆的「保存模型信息」后，下一次报告会更完整。")}
@@ -456,10 +457,11 @@ function pTokens(r) {
   const avg = t.tokenMessages ? Math.round(t.tokens / t.tokenMessages) : 0;
   const cacheOk = t.promptTokens > 0;
   return pageShell("tokens", `
-    <h2 class="ar-h2">你消耗了 <em>${fmtCompact(t.tokens)}</em> 点世界能量</h2>
+    <h2 class="ar-h2">你消耗了 <em>${fmtCompact(t.tokens)}</em> token</h2>
+    <p class="ar-whisper">这么多token...💸💸💸</p>
     <div class="ar-visual ar-visual-ring">${cacheOk ? ringHtml(r.cacheRate) : `<div class="ar-ring ar-ring-empty">—</div>`}</div>
     ${pills(["平均 " + fmtInt(avg) + " / 条回复", "token 覆盖 " + pctText(percent(t.tokenMessages, t.messages)), cacheOk ? "缓存命中 " + pctText(r.cacheRate * 100) : ""])}
-    <p class="ar-lead">世界能量就是 token：酒馆替你记下的上下文读写量估算（每条回复的 extra.token_count），不是电费，也不是真实账单。${cacheOk ? fmtCompact(t.cachedTokens) + " / " + fmtCompact(t.promptTokens) + " 输入 tokens 走的是缓存——同样的上下文，第二次读几乎是免费的。" : "没有 prompt_cache 数据（仅 TauriTavern 会写入），所以能量回收率无从计算。"}</p>`);
+    <p class="ar-lead">token 是酒馆按每条回复的 extra.token_count 累加的估算值，不是真实账单。${cacheOk ? "其中 " + fmtCompact(t.cachedTokens) + " / " + fmtCompact(t.promptTokens) + " 输入 tokens 命中缓存，同样的上下文读第二次几乎免费。" : "仅 TauriTavern 会记录 prompt_cache，这里算不出缓存命中率。"}</p>`);
 }
 
 function pSpeed(r) {
@@ -468,7 +470,8 @@ function pSpeed(r) {
   const ttft = t.ttftCount ? t.ttftMs / t.ttftCount : 0;
   const outPerSec = t.durationMs > 0 ? ((t.durationChars || t.charChars) / (t.durationMs / 1000)) : 0;
   return pageShell("speed", `
-    <h2 class="ar-h2">尘世闲游，共用了 <em>${fmtHours(t.durationMs)}</em></h2>
+    <h2 class="ar-h2">你今年在幻想的世界中尘世闲游，仅仅是生成文字就消耗了 <em>${fmtHours(t.durationMs)}</em></h2>
+    <p class="ar-whisper">（一定不是在PVP和雷霆大思考对吧）</p>
     <div class="ar-visual ar-visual-gauge">${gaugeSvg(outPerSec)}</div>
     ${pills([
       "平均每次生成 " + fmtDuration(avg),

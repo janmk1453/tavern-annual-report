@@ -1142,3 +1142,15 @@ body.ar2026-lock { overflow: hidden !important; }
   #ar2026-overlay .ar-switch-ui, #ar2026-overlay .ar-switch-ui::after { transition: none; }
 }
 
+/* 大标题下的小字吐槽 */
+#ar2026-overlay .ar-whisper {
+  margin: calc(-1 * clamp(6px, 1.6vw, 11px)) 0 0;
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 1.65;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ar-ink-faint);
+  text-wrap: pretty;
+}
+
