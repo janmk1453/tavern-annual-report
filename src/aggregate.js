@@ -496,12 +496,15 @@ export class Aggregator {
     return [
       { id: "night", title: "夜行穿越者", why: "你的深夜消息占比达到 " + Math.round(m.nightShare * 100) + "%", condition: "深夜（0–6 点）消息占比 ≥ 20%", score: m.nightShare >= 0.2 ? m.nightShare * 120 : 0 },
       { id: "swipe", title: "世界线编织者", why: "一年重选世界线 " + m.swipes + " 次", condition: "一年重选世界线 ≥ 50 次", score: m.swipes >= 50 ? Math.min(60, m.swipes / 5) : 0 },
-      { id: "models", title: "造物主收藏家", why: "你一共驱使过 " + m.modelsUsed + " 种模型", condition: "使用过 ≥ 3 种不同模型", score: m.modelsUsed >= 3 ? m.modelsUsed * 8 : 0 },
+      { id: "models", title: "模型尝鲜者", why: "你一共用过 " + m.modelsUsed + " 种不同的模型", condition: "使用过 ≥ 3 种不同模型", score: m.modelsUsed >= 3 ? m.modelsUsed * 5 : 0 },
+      { id: "models20", title: "模型大收藏家", why: "你收藏了 " + m.modelsUsed + " 种不同的模型", condition: "使用过 ≥ 20 种不同模型", score: m.modelsUsed >= 20 ? 95 + m.modelsUsed * 0.8 : 0 },
+      { id: "models50", title: "模型图鉴大师", why: "你收集了 " + m.modelsUsed + " 种模型，堪称行走的模型图鉴", condition: "使用过 ≥ 50 种不同模型", score: m.modelsUsed >= 50 ? 160 + m.modelsUsed * 0.8 : 0 },
       { id: "monogamy", title: "专情旅人", why: "超过一半的消息都给了同一个世界", condition: "最活跃的角色卡消息占比 ≥ 50%", score: m.topCharShare >= 0.5 ? m.topCharShare * 70 : 0 },
       { id: "writer", title: "长篇作家", why: "平均每条消息 " + Math.round(m.avgUserChars) + " 字", condition: "你的消息平均每条 ≥ 60 字", score: m.avgUserChars >= 60 ? Math.min(70, m.avgUserChars / 2) : 0 },
       { id: "quick", title: "速通选手", why: "平均每条消息只有 " + Math.round(m.avgUserChars) + " 字", condition: "你的消息平均每条 ≤ 15 字", score: m.avgUserChars > 0 && m.avgUserChars <= 15 ? 45 - m.avgUserChars : 0 },
       { id: "group", title: "群聊导演", why: "在群聊里留下 " + m.groupMessages + " 条消息", condition: "群聊消息 ≥ 1 条", score: m.groupMessages > 0 ? Math.min(55, m.groupMessages / 20) : 0 },
       { id: "collector", title: "世界收藏家", why: "你踏足过 " + m.charCount + " 个世界", condition: "年度内对话角色卡 ≥ 10 个", score: m.charCount >= 10 ? Math.min(60, m.charCount * 4) : 0 },
+      { id: "cards50", title: "世界巡礼者", why: "你与 " + m.charCount + " 个角色卡聊过天", condition: "年度内对话角色卡 ≥ 50 个", score: m.charCount >= 50 ? 130 + m.charCount * 0.5 : 0 },
       { id: "loyal", title: "常驻居民", why: "一年中活跃了 " + m.activeDays + " 天", condition: "年度活跃天数 ≥ 100 天", score: m.activeDays >= 100 ? m.activeDays / 2 : 0 },
       { id: "cache", title: "能量回收师", why: "缓存命中率 " + Math.round(m.cacheRate * 100) + "%", condition: "prompt cache 命中率 ≥ 30%（仅 TT 记录）", score: m.cacheRate >= 0.3 ? m.cacheRate * 60 : 0 }
     ];
@@ -528,17 +531,28 @@ export class Aggregator {
       { id: "night", name: "夜行穿越者", desc: "凌晨 0–6 点消息占比超过 20%", condition: "凌晨 0–6 点消息占比 ≥ 20%", got: m.nightShare >= 0.2 },
       { id: "swiper", name: "世界线编织者", desc: "重选世界线达到 100 次", condition: "累计重选世界线 ≥ 100 次", got: m.swipes >= 100 },
       { id: "swiper2", name: "重抽狂魔", desc: "重选世界线达到 500 次", condition: "累计重选世界线 ≥ 500 次", got: m.swipes >= 500 },
-      { id: "models", name: "造物主收藏家", desc: "使用过 3 种以上模型", condition: "使用过 ≥ 3 种不同模型", got: m.modelsUsed >= 3 },
+      { id: "models", name: "模型初探者", desc: "使用过 3 种以上模型", condition: "使用过 ≥ 3 种不同模型", got: m.modelsUsed >= 3 },
+      { id: "models10", name: "模型收藏家", desc: "使用过 10 种以上不同的模型", condition: "使用过 ≥ 10 种不同模型", got: m.modelsUsed >= 10 },
+      { id: "models20", name: "模型鉴赏家", desc: "使用过 20 种以上不同的模型", condition: "使用过 ≥ 20 种不同模型", got: m.modelsUsed >= 20 },
+      { id: "models30", name: "模型博物馆", desc: "使用过 30 种以上不同的模型", condition: "使用过 ≥ 30 种不同模型", got: m.modelsUsed >= 30 },
       { id: "words", name: "万字长篇", desc: "输入与生成合计超过 10 万字", condition: "输入与生成合计 ≥ 100,000 字", got: m.totalChars >= 100000 },
+      { id: "words500k", name: "五十万卷宗", desc: "输入与生成合计超过 50 万字", condition: "输入与生成合计 ≥ 500,000 字", got: m.totalChars >= 500000 },
+      { id: "words1m", name: "百万字俱乐部", desc: "输入与生成合计超过 100 万字", condition: "输入与生成合计 ≥ 1,000,000 字", got: m.totalChars >= 1000000 },
+      { id: "words10m", name: "千万字传说", desc: "输入与生成合计超过 1000 万字", condition: "输入与生成合计 ≥ 10,000,000 字", got: m.totalChars >= 10000000 },
       { id: "group", name: "群聊导演", desc: "在群聊中留下过足迹", condition: "群聊消息 ≥ 1 条", got: m.groupMessages > 0 },
       { id: "streak", name: "全勤穿越者", desc: "连续活跃 30 天以上", condition: "最长连续活跃 ≥ 30 天", got: m.maxStreak >= 30 },
       { id: "days", name: "常驻居民", desc: "一年中活跃 100 天以上", condition: "年度活跃天数 ≥ 100 天", got: m.activeDays >= 100 },
+      { id: "days200", name: "半载常客", desc: "一年中有 200 天以上都在活跃", condition: "年度活跃天数 ≥ 200 天", got: m.activeDays >= 200 },
+      { id: "days300", name: "三百日守望", desc: "一年中有 300 天以上都在活跃", condition: "年度活跃天数 ≥ 300 天", got: m.activeDays >= 300 },
       { id: "loyal", name: "长情之人", desc: "一半以上消息给了同一个角色卡", condition: "最活跃角色卡消息占比 ≥ 50%", got: m.topCharShare >= 0.5 },
       { id: "collector", name: "世界收藏家", desc: "与 10 个以上角色卡对话过", condition: "年度内对话角色卡 ≥ 10 个", got: m.charCount >= 10 },
+      { id: "cards30", name: "世界漫游者", desc: "与 30 个以上角色卡对话过", condition: "年度内对话角色卡 ≥ 30 个", got: m.charCount >= 30 },
+      { id: "cards50", name: "世界档案馆", desc: "与 50 个以上角色卡对话过", condition: "年度内对话角色卡 ≥ 50 个", got: m.charCount >= 50 },
       { id: "cache", name: "能量回收师", desc: "缓存命中率超过 30%", condition: "prompt cache 命中率 ≥ 30%（仅 TT 记录）", got: m.cacheRate >= 0.3 },
-      { id: "slow", name: "慢工出细活", desc: "平均生成耗时超过 30 秒", condition: "平均生成耗时 ≥ 30 秒", got: m.avgDuration >= 30000 },
-      { id: "thinker", name: "内心戏大师", desc: "模型的思考字数超过 5 万字", condition: "模型思考字数 ≥ 50,000 字", got: m.reasoningChars >= 50000 },
-      { id: "sessions", name: "多线叙事者", desc: "同时推进 20 条以上会话", condition: "年度内有消息的会话数 ≥ 20 个", got: m.sessions >= 20 }
+      { id: "slow", name: "慢工出细活", desc: "平均生成耗时超过 180 秒", condition: "平均生成耗时 ≥ 180 秒", got: m.avgDuration >= 180000 },
+      { id: "thinker", name: "雷霆大思考", desc: "模型思考字数超过 100 万字", condition: "模型思考字数 ≥ 1,000,000 字", got: m.reasoningChars >= 1000000 },
+      { id: "sessions", name: "多线叙事者", desc: "同时推进 20 条以上会话", condition: "年度内有消息的会话数 ≥ 20 个", got: m.sessions >= 20 },
+      { id: "sessions100", name: "百线同开", desc: "一年内有 100 个以上会话冒过泡", condition: "年度内有消息的会话数 ≥ 100 个", got: m.sessions >= 100 }
     ];
   }
 

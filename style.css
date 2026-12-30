@@ -1056,12 +1056,7 @@ body.ar2026-lock { overflow: hidden !important; }
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
   backdrop-filter: blur(14px) saturate(1.3);
 }
-/* 部分移动端 WebView 会把页面画到状态栏下面，而 env() 仍返回 0：给标题栏留出兜底高度，避免按钮被状态栏裁切 */
-@media (max-width: 699px), (pointer: coarse) {
-  #ar2026-overlay .ar-sh-head {
-    padding-top: max(calc(12px + env(safe-area-inset-top, 0px)), 60px);
-  }
-}
+/* 顶栏留白统一用基础内边距 + 安全区，不再额外加高 */
 #ar2026-overlay .ar-sh-back {
   justify-self: start;
   appearance: none;

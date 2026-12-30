@@ -7,7 +7,7 @@ import { buildReport } from "./aggregate.js";
 const YEAR = Number(globalThis.__AR2026_YEAR__) || 2026;
 const CACHE_KEY = "ar2026:report:" + YEAR;
 const CACHE_TTL = 1000 * 60 * 60 * 12;
-const CACHE_VERSION = 4;
+const CACHE_VERSION = 5;
 
 let activeOverlay = null;
 let activeKeyHandler = null;
@@ -404,7 +404,7 @@ function pills(items) {
   return xs.length ? `<div class="ar-pills">${xs.map((t) => `<span class="ar-pill">${t}</span>`).join("")}</div>` : "";
 }
 
-const BADGE_EMOJI = { first: "🐣", night: "🌙", swiper: "🧵", swiper2: "🎰", models: "🔮", words: "📜", group: "🎭", streak: "🗓️", days: "🏠", loyal: "💞", collector: "🌌", cache: "♻️", slow: "🐢", thinker: "💭", sessions: "📚" };
+const BADGE_EMOJI = { first: "🐣", night: "🌙", swiper: "🧵", swiper2: "🎰", models: "🔮", models10: "🧪", models20: "🛰️", models30: "🏛️", words: "📜", words500k: "📚", words1m: "📖", words10m: "🗃️", group: "🎭", streak: "🗓️", days: "🏠", days200: "🌤️", days300: "🌳", loyal: "💞", collector: "🌌", cards30: "🪐", cards50: "🌠", cache: "♻️", slow: "🐢", thinker: "⚡", sessions: "🗂️", sessions100: "🗄️" };
 
 function pCover(r) {
   const t = r.totals;
@@ -575,25 +575,14 @@ function pGroup(r) {
 }
 
 function pBadges(r) {
-  const catalog = r.badgeCatalog || (r.badges || []).map((b) => ({ ...b, got: true, condition: b.desc }));
-  const identities = r.identityCatalog || [];
-  const gotCount = catalog.filter((b) => b.got).length;
-  const medals = catalog.map((b, i) => `<div class="ar-medal${b.got ? "" : " is-locked"}" style="--mc:${colorFor(i)}"><i>${BADGE_EMOJI[b.id] || "🏅"}</i><b>${esc(b.name)}${b.got ? "" : '<em class="ar-lock">未达成</em>'}</b><span>${esc(b.desc)}</span><small>达成条件：${esc(b.condition || b.desc)}</small></div>`).join("");
-  const idRows = identities.map((x) => `<li class="ar-idrow${x.current ? " is-current" : ""}"><div class="ar-idrow-head"><b>${esc(x.title)}</b>${x.current ? '<em class="ar-now">当前称号</em>' : (x.got ? '<em class="ar-got">已达成</em>' : "")}</div><span>${esc(x.why)}</span><small>达成条件：${esc(x.condition || "")}</small></li>`).join("");
+  const earned = (r.badges || []).filter((b) => b && b.name);
+  const medals = earned.map((b, i) => `<div class="ar-medal" style="--mc:${colorFor(i)}"><i>${BADGE_EMOJI[b.id] || "🏅"}</i><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join("");
   const milestones = r.milestones.map((m) => `<li><span>第 ${fmtInt(m.count)} 条</span><b>${esc(m.name || "你")}：${esc(m.text)}</b></li>`).join("");
   return pageShell("badges", `
     <h2 class="ar-h2">你的年度成就</h2>
-    <p class="ar-lead">今年点亮了 <em>${gotCount}</em> / ${catalog.length} 枚徽章</p>
-    <div class="ar-identity">
-      <span>你的年度称号</span>
-      <b>${esc(r.identity.title)}</b>
-      <em>${esc(r.identity.why)}</em>
-    </div>
-    <div class="ar-subhead">年度成就 <small>${gotCount} / ${catalog.length} 已解锁</small></div>
-    <div class="ar-medal-grid">${medals}</div>
-    ${milestones ? `<ul class="ar-timeline">${milestones}</ul>` : ""}
-    ${idRows ? `<div class="ar-subhead">全部年度称号 <small>按达成得分选出最终称号</small></div><ul class="ar-idlist">${idRows}</ul>` : ""}
-    <p class="ar-note">徽章达成即点亮；年度称号在全部达成项里按得分取最高，同分时取排在前面的称号。</p>`);
+    <p class="ar-lead">今年点亮了 <em>${earned.length}</em> 枚徽章</p>
+    ${medals ? `<div class="ar-medal-grid">${medals}</div>` : `<p class="ar-lead">今年还没有点亮徽章，明年再战。</p>`}
+    ${milestones ? `<ul class="ar-timeline">${milestones}</ul>` : ""}`);
 }
 
 function pFinal(r) {
@@ -639,6 +628,7 @@ const SHARE_STATS = [
 function defaultShareState() {
   return {
     identity: true,
+    identityId: "",
     author: false,
     authorName: "",
     keywords: false,
@@ -707,6 +697,8 @@ function drawShareCard(canvas, r, state) {
   const showTopModel = !!state.topModel && !!topModel;
   const pickedBadges = (state.achievements && Array.isArray(state.badgeIds)) ? (r.badges || []).filter((b) => state.badgeIds.includes(b.id)) : [];
   const showAchievements = pickedBadges.length > 0;
+  const earnedIdentities = (r.identityCatalog || []).filter((x) => x && x.got);
+  const chosenIdentity = earnedIdentities.find((x) => x.id === state.identityId) || r.identity || { title: "世界旅人", why: "这一年，你走过了属于你的世界线" };
 
   const achRows = [];
   if (showAchievements) {
@@ -830,8 +822,8 @@ function drawShareCard(canvas, r, state) {
   ctx.fillStyle = "#ffb347";
   ctx.font = "bold 36px " + SHARE_FONT;
   ctx.fillText(r.year + " · 平行世界通行报告", M, 130);
-  const titleText = state.identity ? r.identity.title : "我的 " + r.year;
-  const subText = state.identity ? r.identity.why : "一页纸，装下这一年活过的世界。";
+  const titleText = state.identity ? chosenIdentity.title : "我的 " + r.year;
+  const subText = state.identity ? chosenIdentity.why : "一页纸，装下这一年活过的世界。";
   fitCanvasText(ctx, titleText, 740, "900", 112, 56);
   ctx.fillStyle = "#ffffff";
   ctx.fillText(titleText, M, 300);
@@ -967,6 +959,8 @@ function shareEditorHtml(r) {
   const hasWorld = !!(r.characters && r.characters[0]);
   const hasModel = !!(r.models && r.models[0]);
   const hasBadges = !!(r.badges && r.badges.length);
+  const earnedIdentities = (r.identityCatalog || []).filter((x) => x && x.got);
+  const hasIdentityChoices = earnedIdentities.length > 1;
   const row = (key, title, sub) => `
     <label class="ar-switch">
       <input type="checkbox" data-block="${key}">
@@ -988,7 +982,12 @@ function shareEditorHtml(r) {
         <div class="ar-sh-panel">
           <div class="ar-sh-group">
             <div class="ar-sh-label">展示哪些内容</div>
-            ${row("identity", "年度称号", "称号与上榜理由")}
+            ${row("identity", "年度称号", hasIdentityChoices ? "选择已获得的称号与上榜理由" : "称号与上榜理由")}
+            ${hasIdentityChoices ? `<div class="ar-sh-field" data-field="identity" hidden>
+              <div class="ar-stat-chips">
+                ${earnedIdentities.map((x) => `<label class="ar-tagcheck"><input type="radio" name="ar-identity-pick" data-identity="${esc(x.id)}"${x.current ? " data-current" : ""}><span>${esc(x.title)}</span></label>`).join("")}
+              </div>
+            </div>` : ""}
             ${row("author", "自定义用户名", "印在卡片上的署名")}
             <div class="ar-sh-field">
               <input type="text" class="ar-sh-input" data-text="authorName" maxlength="20" placeholder="输入想展示的名字，例如：旅人" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="自定义用户名">
@@ -1046,6 +1045,8 @@ function openShareEditor(overlay, r) {
     if (achField) achField.hidden = !state.achievements;
     const kwField = el.querySelector('.ar-sh-field[data-field="keywords"]');
     if (kwField) kwField.hidden = !state.keywords;
+    const idField = el.querySelector('.ar-sh-field[data-field="identity"]');
+    if (idField) idField.hidden = !state.identity;
   };
   const syncKeywords = () => {
     el.querySelectorAll("input[data-word]").forEach((cb) => { cb.checked = Array.isArray(state.keywordWords) && state.keywordWords.includes(cb.dataset.word); });
@@ -1053,11 +1054,20 @@ function openShareEditor(overlay, r) {
   const syncBadges = () => {
     el.querySelectorAll("input[data-badge]").forEach((cb) => { cb.checked = Array.isArray(state.badgeIds) && state.badgeIds.includes(cb.dataset.badge); });
   };
+  const syncIdentity = () => {
+    el.querySelectorAll("input[data-identity]").forEach((rb) => { rb.checked = rb.dataset.identity === state.identityId; });
+  };
+  const pickDefaultIdentity = () => {
+    const cur = el.querySelector("input[data-identity][data-current]") || el.querySelector("input[data-identity]");
+    return cur ? cur.dataset.identity : "";
+  };
+  if (!state.identityId) state.identityId = pickDefaultIdentity();
   el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
   el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
   el.querySelectorAll("input[data-text]").forEach((inp) => { inp.value = state[inp.dataset.text] || ""; });
   syncKeywords();
   syncBadges();
+  syncIdentity();
   syncFields();
   el.addEventListener("change", (ev) => {
     const inp = ev.target;
@@ -1072,7 +1082,14 @@ function openShareEditor(overlay, r) {
         state.keywordWords = r.words.slice(0, 6).map((w) => w.word);
         syncKeywords();
       }
+      if (inp.dataset.block === "identity" && inp.checked && !state.identityId) {
+        state.identityId = pickDefaultIdentity();
+        syncIdentity();
+      }
       syncFields();
+    }
+    else if (inp.dataset.identity) {
+      if (inp.checked) state.identityId = inp.dataset.identity;
     }
     else if (inp.dataset.word) {
       if (!Array.isArray(state.keywordWords)) state.keywordWords = [];
@@ -1102,7 +1119,7 @@ function openShareEditor(overlay, r) {
     }
     redraw();
   });
-  activeShareEditor = { el, state, redraw, syncFields };
+  activeShareEditor = { el, state, redraw, syncFields, syncIdentity, pickDefaultIdentity };
   redraw();
 }
 
@@ -1114,17 +1131,19 @@ function closeShareEditor() {
 
 function resetShareEditor() {
   if (!activeShareEditor) return;
-  const { el, state, redraw, syncFields } = activeShareEditor;
+  const { el, state, redraw, syncFields, syncIdentity, pickDefaultIdentity } = activeShareEditor;
   const def = defaultShareState();
-  for (const k of ["identity", "author", "authorName", "keywords", "topWorld", "topModel", "achievements", "closing", "closingText"]) state[k] = def[k];
+  for (const k of ["identity", "identityId", "author", "authorName", "keywords", "topWorld", "topModel", "achievements", "closing", "closingText"]) state[k] = def[k];
   state.badgeIds = [...def.badgeIds];
   state.keywordWords = [...def.keywordWords];
   state.stats = { ...def.stats };
+  state.identityId = pickDefaultIdentity();
   el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
   el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
   el.querySelectorAll("input[data-text]").forEach((inp) => { inp.value = state[inp.dataset.text] || ""; });
   el.querySelectorAll("input[data-badge]").forEach((cb) => { cb.checked = false; });
   el.querySelectorAll("input[data-word]").forEach((cb) => { cb.checked = false; });
+  syncIdentity();
   syncFields();
   redraw();
 }
