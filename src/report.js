@@ -540,7 +540,7 @@ function pTokens(r) {
     <div class="ar-visual ar-visual-ring">${cacheOk ? ringHtml(r.cacheRate) : `<div class="ar-ring ar-ring-empty"><span>缓存命中</span><b>—</b></div>`}</div>
     ${pills(["平均 " + fmtInt(avg) + " / 条回复", "token 覆盖 " + pctText(percent(t.tokenMessages, t.messages)), cacheOk ? "缓存命中 " + pctText(r.cacheRate * 100) : ""])}
     ${facts}
-    <p class="ar-lead">token 是酒馆按每条回复的 extra.token_count 累加的估算值，不是真实账单。${cacheOk ? "其中 " + fmtCompact(t.cachedTokens) + " / " + fmtCompact(t.promptTokens) + " 输入 tokens 命中缓存，同样的上下文读第二次几乎免费。" : "仅 TauriTavern 会记录 prompt_cache，这里算不出缓存命中率。"}</p>`);
+    <p class="ar-lead">token 是酒馆按每条回复的 extra.token_count 累加的估算值，不是真实账单。${cacheOk ? "其中 " + fmtCompact(t.cachedTokens) + " / " + fmtCompact(t.promptTokens) + " 输入 tokens 命中缓存。" : "仅 TauriTavern 会记录 prompt_cache，这里算不出缓存命中率。"}</p>`);
 }
 
 function pSpeed(r) {
@@ -643,7 +643,6 @@ function pGroup(r) {
 function pBadges(r) {
   const earned = (r.badges || []).filter((b) => b && b.name);
   const medals = earned.map((b, i) => `<div class="ar-medal" style="--mc:${colorFor(i)}"><i>${BADGE_EMOJI[b.id] || "🏅"}</i><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join("");
-  const milestones = r.milestones.map((m) => `<li><span>第 ${fmtInt(m.count)} 条</span><b>${esc(m.name || "你")}：${esc(m.text)}</b></li>`).join("");
   const uFirst = r.firstUser;
   const uLast = r.lastUser;
   const sameUserMsg = uFirst && uLast && uFirst.ts === uLast.ts && uFirst.text === uLast.text;
@@ -658,22 +657,27 @@ function pBadges(r) {
     <h2 class="ar-h2">你的年度成就</h2>
     <p class="ar-lead">今年点亮了 <em>${earned.length}</em> 枚徽章</p>
     ${medals ? `<div class="ar-medal-grid">${medals}</div>` : `<p class="ar-lead">今年还没有点亮徽章，明年再战。</p>`}
-    ${milestones ? `<ul class="ar-timeline">${milestones}</ul>` : ""}
     ${saidBlock}`);
 }
 
 function pFinal(r) {
   const t = r.totals;
-  const keywords = r.words.slice(0, 6).map((w) => esc(w.word) + " ×" + fmtInt(w.count) + "次");
+  const topWord = r.words && r.words[0];
   return pageShell("final", `
     <div class="ar-identity">
       <span>你的年度称号</span>
       <b>${esc(r.identity.title)}</b>
       <em>${esc(r.identity.why)}</em>
     </div>
-    ${keywords.length ? pills(["年度关键词", ...keywords]) : ""}
-    <h2 class="ar-h2">2027，世界线继续</h2>
+    ${topWord ? pills(["年度关键词", esc(topWord.word) + " ×" + fmtInt(topWord.count) + "次"]) : ""}
+    <h2 class="ar-h2">2027，下一页见</h2>
     <p class="ar-lead">${fmtInt(t.messages)} 条消息、${fmtInt(t.sessions)} 条世界线、${fmtInt(t.characters)} 个世界，都被你留在了 ${r.year} 年。</p>
+    <div class="ar-final-stats">
+      <div class="ar-fstat"><b>${fmtCompact(t.tokens)}</b><span>累计 token</span></div>
+      <div class="ar-fstat"><b>${fmtInt(r.models.length)} 种</b><span>使用模型</span></div>
+      <div class="ar-fstat"><b>${fmtInt(r.activeDays)} 天</b><span>活跃天数</span></div>
+      <div class="ar-fstat"><b>${fmtHours(t.durationMs)}</b><span>累计生成</span></div>
+    </div>
     <div class="ar-final-actions">
       <button class="ar-chip ar-chip-strong" id="ar-share">自定义分享卡</button>
       <button class="ar-chip" id="ar-finish">回到酒馆</button>
@@ -684,9 +688,9 @@ function pFinal(r) {
       <li>数据统计可能有缺漏，仅供娱乐</li>
     </ul>
     <div class="ar-repo">
-      <a class="ar-repo-link" href="https://github.com/janmk1453/tavern-annual-report" target="_blank" rel="noopener noreferrer" aria-label="项目仓库：GitHub">
+      <a class="ar-repo-link" href="https://github.com/janmk1453/tavern-annual-report" target="_blank" rel="noopener noreferrer" aria-label="项目仓库（GitHub）" title="https://github.com/janmk1453/tavern-annual-report">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="${GITHUB_MARK}"></path></svg>
-        <span>项目仓库：https://github.com/janmk1453/tavern-annual-report</span>
+        <span>项目仓库</span>
       </a>
     </div>`);
 }
@@ -721,7 +725,7 @@ function defaultShareState() {
     achievements: false,
     badgeIds: [],
     closing: true,
-    closingText: "2027，世界线继续。",
+    closingText: "2027，下一页见。",
     stats: { worlds: true, messages: true, swipes: true, sessions: true, days: false, tokens: false }
   };
 }
@@ -996,7 +1000,7 @@ function drawShareCard(canvas, r, state) {
     fitCanvasText(ctx, l1, CW, "400", 44, 28);
     ctx.fillStyle = "#f3ead9";
     ctx.fillText(l1, M, closingTop + 100);
-    const l2 = String(state.closingText || "").trim() || "2027，世界线继续。";
+    const l2 = String(state.closingText || "").trim() || "2027，下一页见。";
     fitCanvasText(ctx, l2, CW, "400", 34, 20);
     ctx.fillStyle = "#34d399";
     ctx.fillText(l2, M, closingTop + 170);
@@ -1092,7 +1096,7 @@ function shareEditorHtml(r) {
             </div>
             ${row("closing", "结尾寄语", "卡片底部的收尾句")}
             <div class="ar-sh-field" data-field="closing">
-              <input type="text" class="ar-sh-input" data-text="closingText" maxlength="32" placeholder="2027，世界线继续。" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="结尾寄语">
+              <input type="text" class="ar-sh-input" data-text="closingText" maxlength="32" placeholder="2027，下一页见。" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="结尾寄语">
             </div>
           </div>
           <div class="ar-sh-group">
