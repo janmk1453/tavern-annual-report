@@ -2,7 +2,7 @@
 
 import { esc, num, dayKey } from "./util.js";
 
-const PALETTE = ["#7c5cff", "#22d3ee", "#f472b6", "#facc15", "#34d399", "#fb923c", "#a78bfa", "#60a5fa", "#f87171", "#2dd4bf"];
+const PALETTE = ["#ffb347", "#34d399", "#38bdf8", "#ff6b6b", "#fde047", "#f472b6", "#4ade80", "#fb923c", "#2dd4bf", "#f87171"];
 
 export function colorFor(i) {
   return PALETTE[i % PALETTE.length];
@@ -90,12 +90,12 @@ export function galaxySvg(characters) {
 
 export function wordCloudHtml(words) {
   if (!words || !words.length) return "";
-  const list = words.slice(0, 32);
+  const list = words.slice(0, 30);
   const max = list[0].count || 1;
   const min = list[list.length - 1].count || 1;
   return list.map((w, i) => {
     const t = max === min ? 0.5 : (w.count - min) / (max - min);
-    const size = 12 + Math.round(t * 22);
+    const size = 15 + Math.round(t * 30);
     return "<span class=\"ar-word\" style=\"font-size:" + size + "px;color:" + colorFor(i) + "\" title=\"" + esc(w.word) + " · " + w.count + " 次\">" + esc(w.word) + "</span>";
   }).join("");
 }
@@ -108,7 +108,7 @@ export function ringHtml(rate) {
   return "<svg class=\"ar-ring\" viewBox=\"0 0 84 84\">" +
     "<circle cx=\"42\" cy=\"42\" r=\"" + r + "\" fill=\"none\" stroke=\"rgba(255,255,255,0.12)\" stroke-width=\"8\"></circle>" +
     "<circle cx=\"42\" cy=\"42\" r=\"" + r + "\" fill=\"none\" stroke=\"url(#arGrad)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-dasharray=\"" + dash + " " + c.toFixed(1) + "\" transform=\"rotate(-90 42 42)\"></circle>" +
-    "<defs><linearGradient id=\"arGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7c5cff\"></stop><stop offset=\"1\" stop-color=\"#22d3ee\"></stop></linearGradient></defs>" +
+    "<defs><linearGradient id=\"arGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffb347\"></stop><stop offset=\"1\" stop-color=\"#34d399\"></stop></linearGradient></defs>" +
     "<text x=\"42\" y=\"47\" text-anchor=\"middle\" class=\"ar-ring-text\">" + Math.round(p * 100) + "%</text>" +
   "</svg>";
 }
@@ -125,8 +125,8 @@ export function sparklineSvg(values, width, height) {
   });
   const area = "0," + h + " " + pts.join(" ") + " " + w + "," + h;
   return "<svg class=\"ar-spark\" viewBox=\"0 0 " + w + " " + h + "\" preserveAspectRatio=\"none\">" +
-    "<polyline points=\"" + area + "\" fill=\"rgba(124,92,255,0.16)\" stroke=\"none\"></polyline>" +
-    "<polyline points=\"" + pts.join(" ") + "\" fill=\"none\" stroke=\"#7c5cff\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></polyline>" +
+    "<polyline points=\"" + area + "\" fill=\"rgba(255,179,71,0.16)\" stroke=\"none\"></polyline>" +
+    "<polyline points=\"" + pts.join(" ") + "\" fill=\"none\" stroke=\"#ffb347\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"></polyline>" +
   "</svg>";
 }
 export function branchSvg(count) {
@@ -139,5 +139,171 @@ export function branchSvg(count) {
     const power = 1 - Math.abs(t - 0.5) * 2;
     paths.push("<path d=\"M 2 50 C 20 50, 28 " + y.toFixed(1) + ", " + mid.toFixed(1) + " " + y.toFixed(1) + " S 74 " + y.toFixed(1) + ", 98 " + y.toFixed(1) + "\" fill=\"none\" stroke=\"url(#arBranch)\" stroke-width=\"" + (0.35 + power * 0.9).toFixed(2) + "\" opacity=\"" + (0.3 + power * 0.6).toFixed(2) + "\"/>");
   }
-  return "<svg class=\"ar-visual-svg ar-branches\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><defs><linearGradient id=\"arBranch\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#f0abfc\" stop-opacity=\"0.15\"/><stop offset=\"0.55\" stop-color=\"#f0abfc\"/><stop offset=\"1\" stop-color=\"#5eead4\"/></linearGradient></defs>" + paths.join("") + "</svg>";
+  return "<svg class=\"ar-visual-svg ar-branches\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><defs><linearGradient id=\"arBranch\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#f472b6\" stop-opacity=\"0.15\"/><stop offset=\"0.55\" stop-color=\"#f472b6\"/><stop offset=\"1\" stop-color=\"#ffb347\"/></linearGradient></defs>" + paths.join("") + "</svg>";
+}
+
+/* ===== v4 视觉改版新增图形 ===== */
+
+export function coverPlanetSvg() {
+  const starDefs = [[26, 46, 1.2], [64, 26, 1.6], [244, 30, 1.3], [292, 92, 1.5], [32, 230, 1.3], [268, 262, 1.2], [148, 14, 1.1], [228, 296, 1.4], [92, 292, 1.1], [12, 136, 1.3], [300, 172, 1.1], [200, 60, 0.9]];
+  const stars = starDefs.map((s, i) => '<circle class="ar-cov-star" cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#fff" style="animation-delay:' + (i * 0.37).toFixed(2) + 's"/>').join("");
+  const sparkles = [[290, 24], [22, 92], [268, 232], [40, 300]].map((p, i) => '<path class="ar-cov-sparkle" d="M ' + p[0] + " " + (p[1] - 7) + " Q " + p[0] + " " + p[1] + " " + (p[0] + 7) + " " + p[1] + " Q " + p[0] + " " + p[1] + " " + p[0] + " " + (p[1] + 7) + " Q " + p[0] + " " + p[1] + " " + (p[0] - 7) + " " + p[1] + " Q " + p[0] + " " + p[1] + " " + p[0] + " " + (p[1] - 7) + ' Z" fill="#ffe9a8" style="animation-delay:' + (0.4 + i * 0.6).toFixed(2) + 's"/>').join("");
+  return '<svg class="ar-cover-svg" viewBox="0 0 320 320" role="img" aria-label="Q 版星球">' +
+    "<defs>" +
+      '<radialGradient id="arPlanet" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff6d5"/><stop offset="0.3" stop-color="#ffd166"/><stop offset="0.62" stop-color="#ff9f43"/><stop offset="0.86" stop-color="#ff6b6b"/><stop offset="1" stop-color="#c9365a"/></radialGradient>' +
+      '<radialGradient id="arPlanetShade" cx="72%" cy="80%" r="62%"><stop offset="0" stop-color="#6d1338" stop-opacity="0.5"/><stop offset="1" stop-color="#6d1338" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="arSatRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="0.5" stop-color="#ff8fab"/><stop offset="1" stop-color="#4dd6c1"/></linearGradient>' +
+      '<clipPath id="arRingFrontClip"><rect x="0" y="168" width="320" height="152"/></clipPath>' +
+    "</defs>" +
+    stars + sparkles +
+    '<ellipse cx="160" cy="170" rx="132" ry="34" fill="none" stroke="url(#arSatRing)" stroke-width="7" opacity="0.38" transform="rotate(-16 160 170)"/>' +
+    '<g class="ar-cov-bob">' +
+      '<circle cx="160" cy="164" r="88" fill="url(#arPlanet)"/>' +
+      '<circle cx="160" cy="164" r="88" fill="url(#arPlanetShade)"/>' +
+      '<ellipse cx="118" cy="212" rx="26" ry="12" fill="#ffe9a8" opacity="0.35" transform="rotate(-18 118 212)"/>' +
+      '<ellipse cx="212" cy="118" rx="18" ry="9" fill="#fff6d5" opacity="0.4" transform="rotate(24 212 118)"/>' +
+      '<ellipse cx="104" cy="148" rx="11" ry="6" fill="#ffd9c2" opacity="0.5" transform="rotate(-30 104 148)"/>' +
+      '<ellipse cx="216" cy="222" rx="15" ry="8" fill="#ffb199" opacity="0.42" transform="rotate(16 216 222)"/>' +
+      '<ellipse cx="128" cy="116" rx="34" ry="17" fill="#ffffff" opacity="0.4" transform="rotate(-28 128 116)"/>' +
+      '<ellipse cx="131" cy="160" rx="10" ry="12.5" fill="#3b1f2b"/>' +
+      '<ellipse cx="189" cy="160" rx="10" ry="12.5" fill="#3b1f2b"/>' +
+      '<circle cx="135" cy="155" r="3.6" fill="#fff"/>' +
+      '<circle cx="193" cy="155" r="3.6" fill="#fff"/>' +
+      '<ellipse cx="106" cy="186" rx="13" ry="7" fill="#ff5d7a" opacity="0.5"/>' +
+      '<ellipse cx="214" cy="186" rx="13" ry="7" fill="#ff5d7a" opacity="0.5"/>' +
+      '<path d="M146 182 Q160 197 174 182" fill="none" stroke="#3b1f2b" stroke-width="5" stroke-linecap="round"/>' +
+    "</g>" +
+    '<g clip-path="url(#arRingFrontClip)"><ellipse cx="160" cy="170" rx="132" ry="34" fill="none" stroke="url(#arSatRing)" stroke-width="7" transform="rotate(-16 160 170)"/></g>' +
+    '<g class="ar-cov-moon"><circle cx="262" cy="124" r="10" fill="#4dd6c1"/><circle cx="258" cy="120" r="3.2" fill="#fff" opacity="0.7"/></g>' +
+    '<g class="ar-cov-moon2"><circle cx="54" cy="206" r="7" fill="#ff8fab"/></g>' +
+  "</svg>";
+}
+
+export function clockSvg(byHour, peakHour) {
+  const max = Math.max(1, ...byHour);
+  const cx = 120, cy = 120, r0 = 52, len = 54;
+  let segs = "";
+  for (let i = 0; i < 24; i++) {
+    const v = byHour[i] || 0;
+    const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
+    const L = 3 + Math.sqrt(v / max) * len;
+    const x1 = cx + Math.cos(a) * r0, y1 = cy + Math.sin(a) * r0;
+    const x2 = cx + Math.cos(a) * (r0 + L), y2 = cy + Math.sin(a) * (r0 + L);
+    const op = v <= 0 ? 0.16 : (i === peakHour ? 1 : 0.5);
+    segs += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="var(--pg)" stroke-width="6" stroke-linecap="round" opacity="' + op + '"/>';
+  }
+  let ticks = "";
+  [0, 6, 12, 18].forEach((h) => {
+    const a = (h / 24) * Math.PI * 2 - Math.PI / 2;
+    const tx = cx + Math.cos(a) * (r0 - 16), ty = cy + Math.sin(a) * (r0 - 16) + 3;
+    ticks += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="middle" class="ar-clock-tick">' + h + "</text>";
+  });
+  const ph = (peakHour < 10 ? "0" : "") + peakHour;
+  return '<svg class="ar-clock" viewBox="0 0 240 240" role="img" aria-label="24 小时分布">' +
+    '<circle cx="120" cy="120" r="' + (r0 + len + 8) + '" fill="none" stroke="rgba(255,255,255,0.08)"/>' +
+    '<circle cx="120" cy="120" r="' + (r0 - 4) + '" fill="none" stroke="rgba(255,255,255,0.06)"/>' +
+    segs + ticks +
+    '<text x="120" y="116" text-anchor="middle" class="ar-clock-big">' + ph + ':00</text>' +
+    '<text x="120" y="136" text-anchor="middle" class="ar-clock-sub">巅峰时段</text>' +
+  "</svg>";
+}
+
+export function donutSvg(items, centerTop, centerSub) {
+  const total = items.reduce((s, it) => s + num(it.value), 0) || 1;
+  const r = 70, cx = 100, cy = 100, C = 2 * Math.PI * r, sw = 22;
+  let off = 0;
+  let arcs = "";
+  items.forEach((it, i) => {
+    const frac = num(it.value) / total;
+    const len = frac * C;
+    const gap = Math.min(3, len * 0.25);
+    const col = it.color || colorFor(i);
+    arcs += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-dasharray="' + Math.max(0.5, len - gap).toFixed(2) + " " + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 100 100)"/>';
+    off += len;
+  });
+  return '<svg class="ar-donut" viewBox="0 0 200 200" role="img" aria-label="模型占比">' +
+    '<circle cx="100" cy="100" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="' + sw + '"/>' + arcs +
+    '<text x="100" y="104" class="ar-donut-big">' + esc(String(centerTop == null ? "" : centerTop)) + "</text>" +
+    '<text x="100" y="124" class="ar-donut-sub">' + esc(String(centerSub || "")) + "</text>" +
+  "</svg>";
+}
+
+export function gaugeSvg(value) {
+  const v = Math.max(0, num(value));
+  const scales = [10, 20, 30, 50, 80, 120, 200];
+  const max = scales.find((s) => v <= s) || Math.ceil(v / 100) * 100;
+  const ratio = Math.min(1, v / max);
+  const cx = 110, cy = 104, r = 76;
+  const a0 = -120, a1 = 120;
+  const aEnd = a0 + (a1 - a0) * ratio;
+  const pt = (deg) => { const rad = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)]; };
+  const arc = (from, to) => { const p0 = pt(from), p1 = pt(to); const large = Math.abs(to - from) > 180 ? 1 : 0; return "M " + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + " A " + r + " " + r + " 0 " + large + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1); };
+  return '<svg class="ar-gauge" viewBox="0 0 220 160" role="img" aria-label="输出速度">' +
+    '<path d="' + arc(a0, a1) + '" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="16" stroke-linecap="round"/>' +
+    '<path d="' + arc(a0, aEnd) + '" fill="none" stroke="url(#arGaugeGrad)" stroke-width="16" stroke-linecap="round"/>' +
+    '<defs><linearGradient id="arGaugeGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffd166"/><stop offset="0.55" stop-color="#fb923c"/><stop offset="1" stop-color="#ff6b6b"/></linearGradient></defs>' +
+    '<text x="110" y="104" text-anchor="middle" class="ar-gauge-big">' + (v ? v.toFixed(1) : "0") + "</text>" +
+    '<text x="110" y="126" text-anchor="middle" class="ar-gauge-sub">字 / 秒</text>' +
+  "</svg>";
+}
+
+function shortNum(v) {
+  const n = num(v);
+  if (n >= 10000) return (n / 10000).toFixed(1) + "万";
+  if (n >= 1000) return (n / 1000).toFixed(1) + "k";
+  return String(Math.round(n));
+}
+
+export function stackSvg(sessions) {
+  const list = (sessions || []).slice(0, 5);
+  if (!list.length) return "";
+  const max = Math.max(1, ...list.map((s) => s.messages));
+  const n = list.length;
+  const bw = 42, gap = 12;
+  const totalW = n * bw + (n - 1) * gap;
+  const x0 = (300 - totalW) / 2;
+  const baseY = 162, maxH = 116;
+  const dupCount = {};
+  list.forEach((s) => { const k = String(s.charName || ""); dupCount[k] = (dupCount[k] || 0) + 1; });
+  const dupSeen = {};
+  const stackLabel = (s) => {
+    const nm = String(s.charName || "");
+    if (dupCount[nm] > 1) {
+      dupSeen[nm] = (dupSeen[nm] || 0) + 1;
+      return nm.slice(0, 3) + "#" + dupSeen[nm];
+    }
+    return nm.slice(0, 5);
+  };
+  let bars = "";
+  list.forEach((s, i) => {
+    const h = 24 + Math.sqrt(s.messages / max) * maxH;
+    const x = x0 + i * (bw + gap);
+    const y = baseY - h;
+    const col = colorFor(i);
+    bars += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw + '" height="' + h.toFixed(1) + '" rx="12" fill="' + col + '" opacity="0.92"/>' +
+      '<rect x="' + (x + 6).toFixed(1) + '" y="' + (y + 6).toFixed(1) + '" width="10" height="' + Math.max(4, Math.min(h - 12, 30)).toFixed(1) + '" rx="5" fill="#ffffff" opacity="0.25"/>' +
+      '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" text-anchor="middle" class="ar-stack-val">' + esc(shortNum(s.messages)) + "</text>" +
+      '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (baseY + 18) + '" text-anchor="middle" class="ar-stack-label">' + esc(stackLabel(s)) + "</text>";
+  });
+  return '<svg class="ar-stack" viewBox="0 0 300 190" role="img" aria-label="最长的世界线">' + bars + "</svg>";
+}
+
+export function clusterSvg(speakers) {
+  const list = (speakers || []).slice(0, 12);
+  if (!list.length) return "";
+  const max = Math.max(1, ...list.map((s) => num(s.count)));
+  const n = list.length;
+  let out = '<circle cx="150" cy="150" r="118" fill="none" stroke="rgba(255,255,255,0.06)"/>';
+  for (let i = 0; i < n; i++) {
+    const ang = i * 2.399963 + 0.6;
+    const rad = n <= 1 ? 0 : 26 + Math.sqrt((i + 0.4) / n) * 68;
+    const x = 150 + Math.cos(ang) * rad;
+    const y = 150 + Math.sin(ang) * rad * 0.92;
+    const r = 10 + Math.sqrt(num(list[i].count) / max) * 24;
+    const col = colorFor(i);
+    out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (r * 1.5).toFixed(1) + '" fill="' + col + '" opacity="0.14"/>';
+    out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + col + '"/>';
+    if (r >= 17) out += '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" class="ar-cluster-label">' + esc(String(list[i].name || "").slice(0, 3)) + "</text>";
+  }
+  return '<svg class="ar-cluster" viewBox="0 0 300 300" role="img" aria-label="群聊成员">' + out + "</svg>";
 }
