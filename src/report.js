@@ -517,25 +517,21 @@ function pTokens(r) {
       ? "能填满 " + fmtTimes(ctx) + " 个 1M 上下文窗口"
       : "只占 1 个 1M 上下文窗口的 " + ctxPctNum + "%";
     const ctxPct = Math.min(100, Math.max(4, ctxPctNum));
-    facts = `<div class="ar-ana">
-      <div class="ar-ana-head"><span>这些 token 是什么概念？</span><i>按 1 token ≈ 1 个汉字粗估</i></div>
-      <div class="ar-ana-grid">
-        <div class="ar-ana-tile ar-ana-book">
-          <div class="ar-ana-top"><i class="ar-ana-ico">📖</i><span>折合文字</span></div>
-          <b class="ar-ana-big">${fmtCompact(nTok)} 字</b>
-          <span class="ar-ana-desc">${hlmDesc}</span>
-          <div class="ar-ana-bar"><i style="width:${hlmPct}%"></i></div>
-          <small>《红楼梦》≈ 73 万字</small>
-        </div>
-        <div class="ar-ana-tile ar-ana-ctx">
-          <div class="ar-ana-top"><i class="ar-ana-ico">🧠</i><span>1M 上下文窗口</span></div>
-          <b class="ar-ana-big">${ctxBig}</b>
-          <span class="ar-ana-desc">${ctxDesc}</span>
-          <div class="ar-ana-bar"><i style="width:${ctxPct}%"></i></div>
-          <small>窗口容量 ≈ 100 万 token</small>
-        </div>
+    facts = `<div class="ar-ana-grid">
+      <div class="ar-ana-tile ar-ana-book">
+        <div class="ar-ana-top"><i class="ar-ana-ico">📖</i><span>折合文字</span></div>
+        <b class="ar-ana-big">${fmtCompact(nTok)} 字</b>
+        <span class="ar-ana-desc">${hlmDesc}</span>
+        <div class="ar-ana-bar"><i style="width:${hlmPct}%"></i></div>
+        <small>《红楼梦》≈ 73 万字</small>
       </div>
-      <p class="ar-ana-note">* 类比按 1 token ≈ 1 个汉字、《红楼梦》约 73 万字、1M 上下文窗口 = 100 万 token 粗估，不同模型的分词器会有出入。</p>
+      <div class="ar-ana-tile ar-ana-ctx">
+        <div class="ar-ana-top"><i class="ar-ana-ico">🧠</i><span>1M 上下文窗口</span></div>
+        <b class="ar-ana-big">${ctxBig}</b>
+        <span class="ar-ana-desc">${ctxDesc}</span>
+        <div class="ar-ana-bar"><i style="width:${ctxPct}%"></i></div>
+        <small>窗口容量 ≈ 100 万 token</small>
+      </div>
     </div>`;
   }
   return pageShell("tokens", `
@@ -608,16 +604,12 @@ function pChar(r) {
       ? "角色们的输出，够把《三体》三部曲写完 " + fmtTimes(s) + " 遍"
       : "角色们的输出，相当于《三体》三部曲的 " + Math.max(0.1, Math.round(s * 1000) / 10) + "%";
     const sPct = Math.min(100, Math.max(4, Math.round(s * 1000) / 10));
-    santi = `<div class="ar-ana ar-ana-santi">
-      <div class="ar-ana-head"><span>角色们的输出，放在科幻里是什么量级？</span><i>《三体》三部曲 ≈ 90 万字</i></div>
-      <div class="ar-ana-tile">
-        <div class="ar-ana-top"><i class="ar-ana-ico">🌌</i><span>对比《三体》三部曲</span></div>
-        <b class="ar-ana-big">${sBig}</b>
-        <span class="ar-ana-desc">${sDesc}</span>
-        <div class="ar-ana-bar"><i style="width:${sPct}%"></i></div>
-        <small>按角色回复正文 ${fmtCompact(nChars)} 字统计</small>
-      </div>
-      <p class="ar-ana-note">* 类比按《三体》三部曲约 90 万字粗估，仅统计角色消息正文，不含思考过程。</p>
+    santi = `<div class="ar-ana-tile ar-ana-santi">
+      <div class="ar-ana-top"><i class="ar-ana-ico">🌌</i><span>对比《三体》三部曲</span></div>
+      <b class="ar-ana-big">${sBig}</b>
+      <span class="ar-ana-desc">${sDesc}</span>
+      <div class="ar-ana-bar"><i style="width:${sPct}%"></i></div>
+      <small>按角色回复正文 ${fmtCompact(nChars)} 字统计</small>
     </div>`;
   }
   return pageShell("char", `

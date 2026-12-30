@@ -240,6 +240,12 @@ body.ar2026-lock { overflow: hidden !important; }
 #ar2026-overlay .ar-page.is-active .ar-inner > *:nth-child(6) { animation-delay: 0.34s; }
 #ar2026-overlay .ar-page.is-active .ar-inner > *:nth-child(7) { animation-delay: 0.4s; }
 #ar2026-overlay .ar-page.is-active .ar-inner > *:nth-child(8) { animation-delay: 0.46s; }
+#ar2026-overlay .ar-page.is-active .ar-inner > *:nth-child(9) { animation-delay: 0.52s; }
+#ar2026-overlay .ar-page.is-active .ar-inner > *:nth-child(10) { animation-delay: 0.58s; }
+#ar2026-overlay .ar-page.is-active .ar-inner > *:nth-child(11) { animation-delay: 0.64s; }
+#ar2026-overlay .ar-page.is-active .ar-inner > *:nth-child(12) { animation-delay: 0.7s; }
+#ar2026-overlay .ar-page.is-active .ar-inner > *:nth-child(13) { animation-delay: 0.76s; }
+#ar2026-overlay .ar-page.is-active .ar-inner > *:nth-child(14) { animation-delay: 0.82s; }
 
 #ar2026-overlay .ar-bottom {
   position: relative;
@@ -1278,13 +1284,9 @@ body.ar2026-lock { overflow: hidden !important; }
 #ar2026-overlay .ar-ring-sub { fill: var(--ar-ink-dim); font-size: 6px; font-weight: 600; letter-spacing: 0.06em; }
 #ar2026-overlay .ar-ring-empty { flex-direction: column; gap: 0; font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; }
 #ar2026-overlay .ar-ring-empty b { font-size: 22px; line-height: 1.1; font-weight: 800; color: var(--ar-ink-dim); }
-/* 第6/10页：类比卡片（token 折算 / 《三体》字数） */
-#ar2026-overlay .ar-ana { display: flex; flex-direction: column; gap: 10px; padding: 12px 13px 11px; border-radius: 18px; background: linear-gradient(145deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.035)); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.16); }
-#ar2026-overlay .ar-ana-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
-#ar2026-overlay .ar-ana-head span { font-size: 12.5px; font-weight: 700; color: var(--ar-ink); letter-spacing: 0.02em; }
-#ar2026-overlay .ar-ana-head i { font-style: normal; font-size: 10px; color: var(--ar-ink-faint); }
+/* 第6/10页：类比卡片（token 折算 / 《三体》字数），只保留内框 */
 #ar2026-overlay .ar-ana-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-#ar2026-overlay .ar-ana-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 11px; border-radius: 13px; background: rgba(8, 12, 20, 0.38); border: 1px solid rgba(255, 255, 255, 0.07); }
+#ar2026-overlay .ar-ana-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 11px 12px; border-radius: 14px; background: linear-gradient(145deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.03)), rgba(8, 12, 20, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 18px rgba(0, 0, 0, 0.12); }
 #ar2026-overlay .ar-ana-top { display: flex; align-items: center; gap: 6px; font-size: 10.5px; letter-spacing: 0.04em; color: var(--ar-ink-dim); }
 #ar2026-overlay .ar-ana-ico { flex: 0 0 auto; font-style: normal; font-size: 15px; line-height: 1; }
 #ar2026-overlay .ar-ana-big { font-size: clamp(19px, 4.8vw, 24px); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; color: var(--ar-ink); font-variant-numeric: tabular-nums; text-shadow: none; }
@@ -1296,12 +1298,10 @@ body.ar2026-lock { overflow: hidden !important; }
 #ar2026-overlay .ar-ana-book .ar-ana-bar i { background: linear-gradient(90deg, #f59e0b, #fde68a); }
 #ar2026-overlay .ar-ana-ctx .ar-ana-big { color: #7dd3fc; }
 #ar2026-overlay .ar-ana-ctx .ar-ana-bar i { background: linear-gradient(90deg, #0ea5e9, #67e8f9); }
-#ar2026-overlay .ar-ana-note { margin: 0; font-size: 10px; line-height: 1.5; color: var(--ar-ink-faint); }
-#ar2026-overlay .ar-ana-santi .ar-ana-tile { padding: 12px 13px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(56, 189, 248, 0.08)); border-color: rgba(129, 140, 248, 0.24); }
+#ar2026-overlay .ar-ana-tile.ar-ana-santi { padding: 12px 13px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(56, 189, 248, 0.08)); border-color: rgba(129, 140, 248, 0.24); }
 #ar2026-overlay .ar-ana-santi .ar-ana-big { font-size: clamp(24px, 6vw, 30px); background: linear-gradient(120deg, #c4b5fd, #e0f2fe 55%, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; }
 #ar2026-overlay .ar-ana-santi .ar-ana-bar i { background: linear-gradient(90deg, #818cf8, #67e8f9); }
 @media (max-width: 380px) {
-  #ar2026-overlay .ar-ana { padding: 10px 10px 9px; gap: 8px; }
   #ar2026-overlay .ar-ana-tile { padding: 9px 9px; }
   #ar2026-overlay .ar-ana-big { font-size: 18px; }
   #ar2026-overlay .ar-ana-desc { font-size: 10.5px; }
