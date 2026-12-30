@@ -6,18 +6,18 @@
 
 - 独立扩展：不依赖其他扩展（包括 Api-Usage），不读写它的数据。
 - 兼容 SillyTavern（ST）与 TauriTavern（TT）。
-- 全部计算在浏览器本地完成，不联网、不上传。
+- 报告计算全部在浏览器本地完成，聊天数据不上传；仅在启动时通过酒馆接口静默检查 `main` 分支更新。
 
 ## 安装
 
-1. 把本文件夹整体复制到酒馆的第三方扩展目录：
-   - SillyTavern：`data/<你的用户>/extensions/third-party/2026-log/`（默认用户就是 `data/default-user/extensions/third-party/`）
-   - TauriTavern：其用户数据目录下的 `extensions/third-party/` 同理
-   - 文件夹名随意，只要里面有 `manifest.json`、`index.js`、`style.css`、`src/` 与 `assets/`。
+1. 推荐在酒馆的「扩展程序 → 管理扩展程序」里用 Git 安装 `https://github.com/janmk1453/tavern-annual-report`（ST 与 TT 均支持）；也可以把仓库 `git clone` 到酒馆用户扩展目录：
+   - SillyTavern：`data/<你的用户>/extensions/tavern-annual-report/`（默认用户即 `data/default-user/extensions/`）
+   - TauriTavern：其用户数据目录下对应的用户扩展目录
+   - 目录名随意，扩展会从自身加载路径识别目录；但必须是带 `.git` 的 Git 仓库才能使用自动更新。
 2. 刷新酒馆页面（或重启酒馆）。
 3. 打开报告：顶部 Extensions（扩展）菜单里的「✦ 2026 年度报告」，或扩展设置面板里的「打开报告」按钮。
 
-扩展不需要任何服务端改动，也没有额外依赖；`dev/`、`package.json` 只用于开发调试，可以不复制。
+扩展不需要任何服务端改动，也没有额外依赖；`dev/`、`package.json` 只用于开发调试，可以不复制。手动复制文件夹（没有 `.git`）时不会提示或执行自更新，请改用扩展管理安装或手动更新。
 
 ## 使用
 
@@ -34,17 +34,26 @@
 - token 来自酒馆记录的估算值，不等于真实账单；prompt cache 只有 TT 记录；首字延迟只有 ST 记录。
 - 片尾只展示频率最高的年度关键词，并附累计 token、使用模型数、活跃天数、累计生成耗时四项速览；底部是 GitHub 图标与「项目仓库」文字链接，指向 https://github.com/janmk1453/tavern-annual-report ；分享卡底部那行信息靠右对齐。
 
+## 自动检查更新
+
+- 每次启动酒馆或刷新页面后，扩展会静默调用酒馆的扩展管理接口，确认本扩展在 `main` 分支上是否落后（只检查 `main`，不检查 `dev`）。
+- 已是最新、非 `main` 分支、非 Git 安装、接口不可用或网络失败都完全静默：不弹提示、不写控制台、不显示按钮。
+- 只有确认 `main` 有新提交时，扩展设置面板的「2026 年度报告」卡片里、`打开报告` 左侧才会出现「更新」按钮。点击后调用酒馆的 `/api/extensions/update` 拉取最新提交，成功后自动刷新页面；失败时按钮变为「更新失败，重试」。
+- 检查更新只调用本地酒馆接口（由酒馆去访问 GitHub 获取 `main` 信息），不会把聊天数据发送到任何地方。
+
 ## 目录
 
 ```
 manifest.json      扩展清单
-index.js           扩展入口（扩展菜单 + 设置面板按钮）
+index.js           扩展入口（扩展菜单 + 设置面板 + 启动时更新检查）
 style.css          全部界面样式（含动画与响应式）
 src/util.js        格式化与日期工具
 src/collect.js     调用酒馆本地接口读角色/群聊/聊天文件
 src/aggregate.js   按 2026 年聚合统计（buildReport）
 src/charts.js      SVG/HTML 图形：星图、热力图、词云、分支、Q 版星球、时刻钟、环形、仪表盘、柱图、星团
 src/report.js      报告渲染、翻页交互、缓存、分享卡与自定义分享卡编辑页
+src/update.js      启动时静默检查 main 更新、调用酒馆接口自更新
+AGENTS.md          仓库约定：所有更新先进入 dev，再合并到 main
 assets/            内置背景图（NASA 公有领域素材，见下）
 dev/               开发用：模拟数据、测试、演示页、静态服务器
 ```
@@ -61,7 +70,9 @@ dev/               开发用：模拟数据、测试、演示页、静态服务�
 
 ## 开发与自测
 
+- 分支流程：**所有更新必须先进入 `dev` 分支，验证通过后再合并到 `main`**；发布与自动更新只认 `main`。详见 [AGENTS.md](AGENTS.md)。
 - `node dev/test.mjs`：对聚合逻辑做模拟数据断言（不需要酒馆）。
+- `node dev/test-update.mjs`：对更新检查、分支限制、静默失败与自更新逻辑做模拟断言（不需要酒馆）。
 - `node dev/serve.mjs 8791` 启动静态服务器，打开 `http://127.0.0.1:8791/dev/demo.html`（`#0`～`#12` 直接跳到对应页），用假数据渲染整份报告。
 
 ## 已知限制

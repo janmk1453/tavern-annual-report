@@ -1,9 +1,16 @@
 // 2026 年度报告 - 扩展入口（SillyTavern / TauriTavern）
 
 import { openReport } from "./src/report.js";
+import { checkForUpdate, applyUpdate } from "./src/update.js";
 
 const MENU_ID = "ar2026-menu-item";
 const SETTINGS_ID = "ar2026-settings-block";
+const UPDATE_BTN_ID = "ar2026-update-btn";
+const UPDATE_CHECK_DELAY_MS = 1500;
+
+let pendingUpdate = null;
+let updatePhase = "idle";
+let updateCheckScheduled = false;
 
 function makeMenuItem() {
   const item = document.createElement("div");
@@ -18,6 +25,65 @@ function makeMenuItem() {
   return item;
 }
 
+function syncUpdateUi() {
+  const block = document.getElementById(SETTINGS_ID);
+  const btn = document.getElementById(UPDATE_BTN_ID);
+  if (!block || !btn) return;
+  const show = !!pendingUpdate;
+  block.classList.toggle("has-update", show);
+  btn.hidden = !show;
+  btn.disabled = updatePhase === "updating";
+  btn.classList.toggle("is-busy", updatePhase === "updating");
+  btn.classList.toggle("is-failed", updatePhase === "failed");
+  if (!show) {
+    btn.textContent = "更新";
+    btn.removeAttribute("title");
+    btn.removeAttribute("aria-busy");
+    return;
+  }
+  const short = pendingUpdate.commit ? pendingUpdate.commit.slice(0, 7) : "";
+  if (updatePhase === "updating") {
+    btn.textContent = "更新中…";
+    btn.title = "正在从 main 拉取最新版本";
+    btn.setAttribute("aria-busy", "true");
+  } else if (updatePhase === "failed") {
+    btn.textContent = "更新失败，重试";
+    btn.title = "更新没有成功，点击重试";
+    btn.removeAttribute("aria-busy");
+  } else {
+    btn.textContent = "更新";
+    btn.title = "发现 main 分支新版本" + (short ? "（当前 " + short + "）" : "") + "，点击更新并刷新";
+    btn.removeAttribute("aria-busy");
+  }
+}
+
+async function onUpdateClick(ev) {
+  if (ev) ev.preventDefault();
+  if (!pendingUpdate || updatePhase === "updating") return;
+  updatePhase = "updating";
+  syncUpdateUi();
+  const target = pendingUpdate;
+  const result = await applyUpdate(target.scope);
+  if (result && result.ok) {
+    pendingUpdate = null;
+    updatePhase = "idle";
+    const btn = document.getElementById(UPDATE_BTN_ID);
+    if (btn) {
+      btn.hidden = false;
+      btn.disabled = true;
+      btn.classList.remove("is-busy");
+      btn.textContent = "更新完成，正在刷新…";
+      btn.title = result.commit ? "已更新到 " + result.commit + "，正在刷新页面" : "已更新，正在刷新页面";
+    }
+    window.setTimeout(() => {
+      try { window.location.reload(); } catch (e) {}
+    }, 400);
+    return;
+  }
+  updatePhase = "failed";
+  syncUpdateUi();
+}
+
 function makeSettingsBlock() {
   const block = document.createElement("div");
   block.id = SETTINGS_ID;
@@ -28,10 +94,15 @@ function makeSettingsBlock() {
         <b>2026 年度报告</b>
         <span>把这一年的聊天记录，做成一册可以翻阅的平行世界通行报告。</span>
       </div>
-      <button class="menu_button ar2026-open-btn" id="ar2026-open-btn" type="button">打开报告</button>
+      <div class="ar2026-settings-actions">
+        <button class="menu_button ar2026-update-btn" id="${UPDATE_BTN_ID}" type="button" hidden>更新</button>
+        <button class="menu_button ar2026-open-btn" id="ar2026-open-btn" type="button">打开报告</button>
+      </div>
     </div>`;
   const btn = block.querySelector("#ar2026-open-btn");
   if (btn) btn.addEventListener("click", (ev) => { ev.preventDefault(); openReport(); });
+  const updateBtn = block.querySelector("#" + UPDATE_BTN_ID);
+  if (updateBtn) updateBtn.addEventListener("click", onUpdateClick);
   return block;
 }
 
@@ -40,6 +111,18 @@ function ensureUI() {
   if (menu && !document.getElementById(MENU_ID)) menu.appendChild(makeMenuItem());
   const settings = document.getElementById("extensions_settings2") || document.getElementById("extensions_settings");
   if (settings && !document.getElementById(SETTINGS_ID)) settings.appendChild(makeSettingsBlock());
+  syncUpdateUi();
+}
+
+// 启动后静默检查一次：无更新、非 Git 安装或任何失败都保持安静，只有确实落后 main 才点亮按钮
+async function runStartupUpdateCheck() {
+  try {
+    const found = await checkForUpdate();
+    if (!found) return;
+    pendingUpdate = found;
+    updatePhase = "idle";
+    syncUpdateUi();
+  } catch (e) {}
 }
 
 function boot() {
@@ -55,6 +138,10 @@ function boot() {
     obs.observe(document.body, { childList: true, subtree: true });
     window.setTimeout(() => obs.disconnect(), 30000);
   } catch (e) {}
+  if (!updateCheckScheduled) {
+    updateCheckScheduled = true;
+    window.setTimeout(() => { runStartupUpdateCheck().catch(() => {}); }, UPDATE_CHECK_DELAY_MS);
+  }
 }
 
 if (document.readyState === "loading") {

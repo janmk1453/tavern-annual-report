@@ -809,6 +809,18 @@ body.ar2026-lock { overflow: hidden !important; }
 .ar2026-settings-text b { font-size: 14px; }
 .ar2026-settings-text span { font-size: 12px; color: #9b98b8; }
 .ar2026-open-btn { white-space: nowrap; }
+.ar2026-settings-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.ar2026-update-btn[hidden] { display: none !important; }
+.ar2026-update-btn { white-space: nowrap; border: 1px solid rgba(255, 200, 130, 0.55) !important; background: linear-gradient(135deg, #ffb347, #ff8a4c) !important; color: #2a1707 !important; font-weight: 700 !important; box-shadow: 0 4px 14px rgba(255, 140, 60, 0.28); transition: filter 0.2s ease, transform 0.15s ease, opacity 0.2s ease; }
+.ar2026-update-btn:hover:not(:disabled) { filter: brightness(1.07); }
+.ar2026-update-btn:active:not(:disabled) { transform: scale(0.96); }
+.ar2026-update-btn:disabled { opacity: 0.78; cursor: default; }
+.ar2026-update-btn.is-failed { background: rgba(255, 107, 107, 0.16) !important; border-color: rgba(255, 140, 128, 0.5) !important; color: #ffd3cc !important; box-shadow: none; }
+@media (max-width: 480px) {
+  .ar2026-settings.has-update .ar2026-settings-inner { flex-wrap: wrap; }
+  .ar2026-settings.has-update .ar2026-settings-text { flex: 1 1 100%; }
+  .ar2026-settings.has-update .ar2026-settings-actions { width: 100%; justify-content: flex-end; }
+}
 
 /* ===== v4 暖色宇宙改版：渐变毛玻璃顶栏、SVG 图标按钮、大图形页 ===== */
 #ar2026-overlay {
@@ -1361,3 +1373,4 @@ body.ar2026-lock { overflow: hidden !important; }
 @media (prefers-reduced-motion: reduce) {
   #ar2026-overlay .ar-planet-g, #ar2026-overlay .ar-planet-ring, #ar2026-overlay .ar-planet-glow, #ar2026-overlay .ar-gstar, #ar2026-overlay .ar-galaxy-orbit, #ar2026-overlay .ar-donut, #ar2026-overlay .ar-donut-center, #ar2026-overlay .ar-galaxy-tip.is-pop { animation: none !important; }
 }
+/* 设置卡片：main 有更新时才出现的更新按钮（由 index.js 控制 hidden） */
