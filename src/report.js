@@ -82,6 +82,10 @@ function bindGlobalKeys(overlay) {
   if (activeKeyHandler) document.removeEventListener("keydown", activeKeyHandler);
   activeKeyHandler = (ev) => {
     if (!document.body.contains(overlay)) return;
+    if (activeShareEditor) {
+      if (ev.key === "Escape") { ev.preventDefault(); closeShareEditor(); }
+      return;
+    }
     if (ev.key === "Escape") { closeReport(); return; }
     if (!activePager) return;
     if (ev.key === "ArrowRight" || ev.key === "ArrowDown" || ev.key === "PageDown") { ev.preventDefault(); activePager.next(); }
@@ -91,6 +95,7 @@ function bindGlobalKeys(overlay) {
 }
 
 let activePager = null;
+let activeShareEditor = null;
 
 function closeReport() {
   const overlay = document.getElementById("ar2026-overlay");
@@ -99,6 +104,7 @@ function closeReport() {
   if (activeKeyHandler) { document.removeEventListener("keydown", activeKeyHandler); activeKeyHandler = null; }
   activeOverlay = null;
   activePager = null;
+  activeShareEditor = null;
 }
 
 async function runReport(overlay, force) {
@@ -276,7 +282,10 @@ function render(overlay, report) {
     if (planet) { showPlanet(overlay, report, Number(planet.dataset.idx) || 0); return; }
     const wordBtn = t.closest(".ar-word");
     if (wordBtn) { pickWord(overlay, wordBtn); return; }
-    if (t.closest("#ar-share")) { shareCard(report); return; }
+    if (t.closest("#ar-share-back")) { closeShareEditor(); return; }
+    if (t.closest("#ar-save-share")) { if (activeShareEditor) exportShareCard(report, activeShareEditor.state); return; }
+    if (t.closest("#ar-reset-share")) { resetShareEditor(); return; }
+    if (t.closest("#ar-share")) { openShareEditor(overlay, report); return; }
     if (t.closest("#ar-finish")) { closeReport(); return; }
   };
 
@@ -550,7 +559,7 @@ function pFinal(r) {
     <h2 class="ar-h2">2027，世界线继续</h2>
     <p class="ar-lead">${fmtInt(t.messages)} 条消息、${fmtInt(t.sessions)} 条世界线、${fmtInt(t.characters)} 个世界，都被你留在了 ${r.year} 年。</p>
     <div class="ar-final-actions">
-      <button class="ar-chip ar-chip-strong" id="ar-share">保存分享卡</button>
+      <button class="ar-chip ar-chip-strong" id="ar-share">自定义分享卡</button>
       <button class="ar-chip" id="ar-finish">回到酒馆</button>
     </div>
     <ul class="ar-notes">
@@ -565,14 +574,106 @@ function buildPages(r) {
   return { pages };
 }
 
-function shareCard(r) {
+const SHARE_FONT = "system-ui, -apple-system, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif";
+
+const SHARE_STATS = [
+  { key: "worlds", chip: "世界数", label: "个世界", value: (r) => fmtInt(r.totals.characters) },
+  { key: "messages", chip: "消息数", label: "条消息", value: (r) => fmtInt(r.totals.messages) },
+  { key: "swipes", chip: "重选世界线", label: "次重选世界线", value: (r) => fmtInt(r.totals.swipes) },
+  { key: "sessions", chip: "世界线数", label: "条世界线", value: (r) => fmtInt(r.totals.sessions) },
+  { key: "days", chip: "活跃天数", label: "天活跃", value: (r) => fmtInt(r.activeDays) },
+  { key: "tokens", chip: "世界能量", label: "点世界能量", value: (r) => fmtCompact(r.totals.tokens) }
+];
+
+function defaultShareState() {
+  return {
+    identity: true,
+    keywords: false,
+    topWorld: false,
+    topModel: false,
+    closing: true,
+    stats: { worlds: true, messages: true, swipes: true, sessions: true, days: false, tokens: false }
+  };
+}
+
+function fitCanvasText(ctx, text, maxWidth, weight, size, minSize) {
+  let s = size;
+  ctx.font = weight + " " + s + "px " + SHARE_FONT;
+  while (s > minSize && ctx.measureText(text).width > maxWidth) {
+    s -= 4;
+    ctx.font = weight + " " + s + "px " + SHARE_FONT;
+  }
+}
+
+function roundRectPath(ctx, x, y, w, h, rad) {
+  const r = Math.min(rad, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawShareInfo(ctx, x, y, w, label, value) {
+  roundRectPath(ctx, x, y, w, 96, 26);
+  ctx.fillStyle = "rgba(255,255,255,0.065)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.10)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#f0c98a";
+  ctx.font = "26px " + SHARE_FONT;
+  ctx.fillText(label, x + 34, y + 38);
+  fitCanvasText(ctx, value, w - 68, "700", 36, 24);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(value, x + 34, y + 78);
+}
+
+function drawShareCard(canvas, r, state) {
+  if (!canvas || !r || !r.totals) return;
   const W = 1080;
-  const H = 1350;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  const M = 80;
+  const CW = W - M * 2;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  const t = r.totals;
+  const hero = (r.characters || [])[0];
+  const topModel = (r.models || [])[0];
+  const statList = SHARE_STATS.filter((s) => state.stats && state.stats[s.key]);
+  const words = (r.words || []).slice(0, 6).map((w) => w.word);
+  const showKeywords = !!state.keywords && words.length > 0;
+  const showTopWorld = !!state.topWorld && !!hero;
+  const showTopModel = !!state.topModel && !!topModel;
+
+  const kwRows = [];
+  if (showKeywords) {
+    ctx.font = "700 38px " + SHARE_FONT;
+    let cur = [];
+    let curW = 0;
+    const gap = 14;
+    for (const w of words) {
+      const cw = Math.min(CW, Math.ceil(ctx.measureText(w).width) + 44);
+      if (cur.length && curW + gap + cw > CW) { kwRows.push(cur); cur = []; curW = 0; }
+      cur.push({ word: w, w: cw });
+      curW += (cur.length > 1 ? gap : 0) + cw;
+    }
+    if (cur.length) kwRows.push(cur);
+  }
+
+  const statBase = 524;
+  const afterStats = statBase + (statList.length ? Math.ceil(statList.length / 2) * 250 + 56 : 0);
+  const worldTop = afterStats;
+  const modelTop = worldTop + (showTopWorld ? 114 : 0);
+  const kwTop = modelTop + (showTopModel ? 114 : 0);
+  const kwH = showKeywords ? 56 + kwRows.length * 64 + Math.max(0, kwRows.length - 1) * 14 + 40 : 0;
+  const closingTop = kwTop + kwH;
+  const H = Math.max(1350, closingTop + (state.closing ? 200 : 0) + 60);
+
+  canvas.width = W;
+  canvas.height = H;
+  ctx.clearRect(0, 0, W, H);
   const g = ctx.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, "#0a1118");
   g.addColorStop(0.5, "#1c1408");
@@ -585,13 +686,14 @@ function shareCard(r) {
     ctx.globalAlpha = 0.15 + rnd() * 0.7;
     ctx.fillStyle = rnd() > 0.75 ? "#ffd98a" : "#ffffff";
     const x = rnd() * W;
-    const y = rnd() * H;
+    const yy = rnd() * H;
     const s = rnd() * 2.4 + 0.6;
     ctx.beginPath();
-    ctx.arc(x, y, s, 0, Math.PI * 2);
+    ctx.arc(x, yy, s, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+
   // Q 版暖色星球
   const px = W - 150;
   const py = 150;
@@ -637,61 +739,188 @@ function shareCard(r) {
   ctx.ellipse(0, 0, pr * 1.62, pr * 0.44, 0, 0, Math.PI, false);
   ctx.stroke();
   ctx.restore();
+
+  // 标题区
   ctx.fillStyle = "#ffb347";
-  ctx.font = "bold 36px system-ui, -apple-system, sans-serif";
-  ctx.fillText("2026 · 平行世界通行报告", 80, 130);
-  let titleSize = 112;
+  ctx.font = "bold 36px " + SHARE_FONT;
+  ctx.fillText(r.year + " · 平行世界通行报告", M, 130);
+  const titleText = state.identity ? r.identity.title : "我的 " + r.year;
+  const subText = state.identity ? r.identity.why : "一页纸，装下这一年活过的世界。";
+  fitCanvasText(ctx, titleText, 740, "900", 112, 56);
   ctx.fillStyle = "#ffffff";
-  ctx.font = `900 ${titleSize}px system-ui, -apple-system, sans-serif`;
-  while (titleSize > 56 && ctx.measureText(r.identity.title).width > 740) {
-    titleSize -= 6;
-    ctx.font = `900 ${titleSize}px system-ui, -apple-system, sans-serif`;
-  }
-  ctx.fillText(r.identity.title, 80, 300);
+  ctx.fillText(titleText, M, 300);
+  fitCanvasText(ctx, subText, 920, "400", 40, 26);
   ctx.fillStyle = "#ffd9a3";
-  ctx.font = "40px system-ui, -apple-system, sans-serif";
-  ctx.fillText(r.identity.why, 80, 380);
-  const t = r.totals;
-  const stats = [
-    [fmtInt(t.characters), "个世界"],
-    [fmtInt(t.messages), "条消息"],
-    [fmtInt(t.swipes), "次重选世界线"],
-    [fmtInt(t.sessions), "条世界线"]
-  ];
-  const baseY = 620;
-  for (let i = 0; i < stats.length; i++) {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const x = 80 + col * 500;
-    const y = baseY + row * 250;
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "900 96px system-ui, -apple-system, sans-serif";
-    ctx.fillText(stats[i][0], x, y);
-    ctx.fillStyle = "#f0c98a";
-    ctx.font = "36px system-ui, -apple-system, sans-serif";
-    ctx.fillText(stats[i][1], x, y + 56);
+  ctx.fillText(subText, M, 380);
+
+  // 年度数据
+  if (statList.length) {
+    for (let i = 0; i < statList.length; i++) {
+      const s = statList[i];
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = M + col * 500;
+      const baseY = statBase + row * 250 + 96;
+      const val = s.value(r);
+      fitCanvasText(ctx, val, 440, "900", 96, 44);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(val, x, baseY);
+      ctx.fillStyle = "#f0c98a";
+      ctx.font = "36px " + SHARE_FONT;
+      ctx.fillText(s.label, x, baseY + 56);
+    }
   }
-  ctx.fillStyle = "#f3ead9";
-  ctx.font = "44px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`这一年，你在 ${fmtInt(t.characters)} 个世界里活过。`, 80, 1180);
-  ctx.fillStyle = "#34d399";
-  ctx.font = "34px system-ui, -apple-system, sans-serif";
-  ctx.fillText("2027，世界线继续。", 80, 1250);
+  if (showTopWorld) {
+    drawShareInfo(ctx, M, worldTop, CW, "最亮的世界", hero.name + " · " + fmtInt(hero.messages) + " 条消息");
+  }
+  if (showTopModel) {
+    drawShareInfo(ctx, M, modelTop, CW, "最常用的造物主引擎", topModel.name + " · " + fmtInt(topModel.messages) + " 次");
+  }
+  if (showKeywords) {
+    ctx.fillStyle = "#f0c98a";
+    ctx.font = "30px " + SHARE_FONT;
+    ctx.fillText("年度关键词", M, kwTop + 34);
+    let chipTop = kwTop + 56;
+    for (const rowItems of kwRows) {
+      let x = M;
+      for (const it of rowItems) {
+        roundRectPath(ctx, x, chipTop, it.w, 64, 32);
+        ctx.fillStyle = "rgba(255,255,255,0.075)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.10)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = "700 38px " + SHARE_FONT;
+        ctx.fillStyle = "#ffe3b8";
+        const tw = ctx.measureText(it.word).width;
+        ctx.fillText(it.word, x + (it.w - tw) / 2, chipTop + 45);
+        x += it.w + 14;
+      }
+      chipTop += 64 + 14;
+    }
+  }
+  if (state.closing) {
+    const l1 = "这一年，你在 " + fmtInt(t.characters) + " 个世界里活过。";
+    fitCanvasText(ctx, l1, CW, "400", 44, 28);
+    ctx.fillStyle = "#f3ead9";
+    ctx.fillText(l1, M, closingTop + 100);
+    ctx.fillStyle = "#34d399";
+    ctx.font = "34px " + SHARE_FONT;
+    ctx.fillText("2027，世界线继续。", M, closingTop + 170);
+  }
   ctx.fillStyle = "#8a8478";
-  ctx.font = "24px system-ui, -apple-system, sans-serif";
-  ctx.fillText("SillyTavern / TauriTavern · 年度报告 · 本地生成", 80, 1310);
+  ctx.font = "24px " + SHARE_FONT;
+  ctx.fillText(r.year + " · SillyTavern / TauriTavern · 年度报告 · 本地生成", M, H - 40);
+}
+
+function exportShareCard(r, state) {
+  const canvas = document.createElement("canvas");
+  drawShareCard(canvas, r, state);
   canvas.toBlob((blob) => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "2026-年度报告-分享卡.png";
+    a.download = r.year + "-年度报告-分享卡.png";
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }, "image/png");
 }
+
+function shareEditorHtml(r) {
+  const hasKeywords = !!(r.words && r.words.length);
+  const hasWorld = !!(r.characters && r.characters[0]);
+  const hasModel = !!(r.models && r.models[0]);
+  const row = (key, title, sub) => `
+    <label class="ar-switch">
+      <input type="checkbox" data-block="${key}">
+      <span class="ar-switch-ui" aria-hidden="true"></span>
+      <span class="ar-switch-text"><b>${title}</b><small>${sub}</small></span>
+    </label>`;
+  return `
+    <div class="ar-sh-head">
+      <button type="button" class="ar-sh-back" id="ar-share-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"></path></svg><span>返回报告</span></button>
+      <div class="ar-sh-title">自定义分享卡</div>
+      <button type="button" class="ar-chip ar-chip-strong ar-sh-save" id="ar-save-share">保存长图</button>
+    </div>
+    <div class="ar-sh-scroll">
+      <div class="ar-sh-cols">
+        <div class="ar-sh-preview">
+          <canvas id="ar-share-preview" class="ar-share-canvas" aria-label="分享卡预览"></canvas>
+          <div class="ar-sh-hint">实时预览 · 导出为 1080px 宽 PNG</div>
+        </div>
+        <div class="ar-sh-panel">
+          <div class="ar-sh-group">
+            <div class="ar-sh-label">展示哪些内容</div>
+            ${row("identity", "年度称号", "称号与上榜理由")}
+            ${hasKeywords ? row("keywords", "年度关键词", "你最高频的 6 个词") : ""}
+            ${hasWorld ? row("topWorld", "最亮的世界", "今年最活跃的角色卡") : ""}
+            ${hasModel ? row("topModel", "最常用的引擎", "今年调用最多的模型") : ""}
+            ${row("closing", "结尾寄语", "2027，世界线继续")}
+          </div>
+          <div class="ar-sh-group">
+            <div class="ar-sh-label">年度数据 <span>勾选要上的数字</span></div>
+            <div class="ar-stat-chips">
+              ${SHARE_STATS.map((s) => `<label class="ar-tagcheck"><input type="checkbox" data-stat="${s.key}"><span>${s.chip}</span></label>`).join("")}
+            </div>
+          </div>
+          <div class="ar-sh-foot">
+            <button type="button" class="ar-chip" id="ar-reset-share">恢复默认</button>
+            <span class="ar-sh-note">仅在本机生成，不会上传</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function openShareEditor(overlay, r) {
+  if (activeShareEditor) return;
+  const state = defaultShareState();
+  const el = document.createElement("div");
+  el.className = "ar-share-editor";
+  el.id = "ar-share-editor";
+  el.innerHTML = shareEditorHtml(r);
+  overlay.appendChild(el);
+  const redraw = () => {
+    const cv = el.querySelector("#ar-share-preview");
+    if (cv) drawShareCard(cv, r, state);
+  };
+  el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
+  el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
+  el.addEventListener("change", (ev) => {
+    const inp = ev.target;
+    if (!inp || inp.tagName !== "INPUT") return;
+    if (inp.dataset.block) state[inp.dataset.block] = inp.checked;
+    else if (inp.dataset.stat) state.stats[inp.dataset.stat] = inp.checked;
+    redraw();
+  });
+  activeShareEditor = { el, state, redraw };
+  redraw();
+}
+
+function closeShareEditor() {
+  if (!activeShareEditor) return;
+  activeShareEditor.el.remove();
+  activeShareEditor = null;
+}
+
+function resetShareEditor() {
+  if (!activeShareEditor) return;
+  const { el, state, redraw } = activeShareEditor;
+  const def = defaultShareState();
+  state.identity = def.identity;
+  state.keywords = def.keywords;
+  state.topWorld = def.topWorld;
+  state.topModel = def.topModel;
+  state.closing = def.closing;
+  state.stats = def.stats;
+  el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
+  el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
+  redraw();
+}
+
 export function openReportWithData(report) {
   if (document.getElementById("ar2026-overlay")) return;
   const overlay = document.createElement("div");
