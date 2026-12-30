@@ -429,6 +429,8 @@ export class Aggregator {
 
     const identity = this._pickIdentity(metrics);
     const badges = this._buildBadges(metrics);
+    const identityCatalog = this._identityCatalog(metrics);
+    const badgeCatalog = this._badgeCatalog(metrics);
 
     return {
       year: this.year,
@@ -463,6 +465,8 @@ export class Aggregator {
       tags,
       badges,
       identity,
+      badgeCatalog,
+      identityCatalog,
       milestones: this.milestones,
       longest: this._longest,
       longestUser: this._longestUser,
@@ -488,43 +492,58 @@ export class Aggregator {
     };
   }
 
-  _pickIdentity(m) {
-    const list = [
-      { id: "night", title: "夜行穿越者", why: "你的深夜消息占比达到 " + Math.round(m.nightShare * 100) + "%", score: m.nightShare >= 0.2 ? m.nightShare * 120 : 0 },
-      { id: "swipe", title: "世界线编织者", why: "一年重选世界线 " + m.swipes + " 次", score: m.swipes >= 50 ? Math.min(60, m.swipes / 5) : 0 },
-      { id: "models", title: "造物主收藏家", why: "你一共驱使过 " + m.modelsUsed + " 种模型", score: m.modelsUsed >= 3 ? m.modelsUsed * 8 : 0 },
-      { id: "monogamy", title: "专情旅人", why: "超过一半的消息都给了同一个世界", score: m.topCharShare >= 0.5 ? m.topCharShare * 70 : 0 },
-      { id: "writer", title: "长篇作家", why: "平均每条消息 " + Math.round(m.avgUserChars) + " 字", score: m.avgUserChars >= 60 ? Math.min(70, m.avgUserChars / 2) : 0 },
-      { id: "quick", title: "速通选手", why: "平均每条消息只有 " + Math.round(m.avgUserChars) + " 字", score: m.avgUserChars > 0 && m.avgUserChars <= 15 ? 45 - m.avgUserChars : 0 },
-      { id: "group", title: "群聊导演", why: "在群聊里留下 " + m.groupMessages + " 条消息", score: m.groupMessages > 0 ? Math.min(55, m.groupMessages / 20) : 0 },
-      { id: "collector", title: "世界收藏家", why: "你踏足过 " + m.charCount + " 个世界", score: m.charCount >= 10 ? Math.min(60, m.charCount * 4) : 0 },
-      { id: "loyal", title: "常驻居民", why: "一年中活跃了 " + m.activeDays + " 天", score: m.activeDays >= 100 ? m.activeDays / 2 : 0 },
-      { id: "cache", title: "能量回收师", why: "缓存命中率 " + Math.round(m.cacheRate * 100) + "%", score: m.cacheRate >= 0.3 ? m.cacheRate * 60 : 0 }
+  _identityCandidates(m) {
+    return [
+      { id: "night", title: "夜行穿越者", why: "你的深夜消息占比达到 " + Math.round(m.nightShare * 100) + "%", condition: "深夜（0–6 点）消息占比 ≥ 20%", score: m.nightShare >= 0.2 ? m.nightShare * 120 : 0 },
+      { id: "swipe", title: "世界线编织者", why: "一年重选世界线 " + m.swipes + " 次", condition: "一年重选世界线 ≥ 50 次", score: m.swipes >= 50 ? Math.min(60, m.swipes / 5) : 0 },
+      { id: "models", title: "造物主收藏家", why: "你一共驱使过 " + m.modelsUsed + " 种模型", condition: "使用过 ≥ 3 种不同模型", score: m.modelsUsed >= 3 ? m.modelsUsed * 8 : 0 },
+      { id: "monogamy", title: "专情旅人", why: "超过一半的消息都给了同一个世界", condition: "最活跃的角色卡消息占比 ≥ 50%", score: m.topCharShare >= 0.5 ? m.topCharShare * 70 : 0 },
+      { id: "writer", title: "长篇作家", why: "平均每条消息 " + Math.round(m.avgUserChars) + " 字", condition: "你的消息平均每条 ≥ 60 字", score: m.avgUserChars >= 60 ? Math.min(70, m.avgUserChars / 2) : 0 },
+      { id: "quick", title: "速通选手", why: "平均每条消息只有 " + Math.round(m.avgUserChars) + " 字", condition: "你的消息平均每条 ≤ 15 字", score: m.avgUserChars > 0 && m.avgUserChars <= 15 ? 45 - m.avgUserChars : 0 },
+      { id: "group", title: "群聊导演", why: "在群聊里留下 " + m.groupMessages + " 条消息", condition: "群聊消息 ≥ 1 条", score: m.groupMessages > 0 ? Math.min(55, m.groupMessages / 20) : 0 },
+      { id: "collector", title: "世界收藏家", why: "你踏足过 " + m.charCount + " 个世界", condition: "年度内对话角色卡 ≥ 10 个", score: m.charCount >= 10 ? Math.min(60, m.charCount * 4) : 0 },
+      { id: "loyal", title: "常驻居民", why: "一年中活跃了 " + m.activeDays + " 天", condition: "年度活跃天数 ≥ 100 天", score: m.activeDays >= 100 ? m.activeDays / 2 : 0 },
+      { id: "cache", title: "能量回收师", why: "缓存命中率 " + Math.round(m.cacheRate * 100) + "%", condition: "prompt cache 命中率 ≥ 30%（仅 TT 记录）", score: m.cacheRate >= 0.3 ? m.cacheRate * 60 : 0 }
     ];
-    const sorted = list.filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+  }
+
+  _pickIdentity(m) {
+    const sorted = this._identityCandidates(m).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
     if (!sorted.length) return { id: "traveler", title: "世界旅人", why: "这一年，你走过了属于你的世界线" };
     return { id: sorted[0].id, title: sorted[0].title, why: sorted[0].why };
   }
 
+  _identityCatalog(m) {
+    const current = this._pickIdentity(m);
+    const list = this._identityCandidates(m).map((x) => ({ id: x.id, title: x.title, why: x.why, condition: x.condition, got: x.score > 0, current: x.id === current.id }));
+    if (current.id === "traveler") {
+      list.push({ id: "traveler", title: "世界旅人", why: current.why, condition: "以上称号均未达成时自动获得", got: true, current: true });
+    }
+    return list;
+  }
+
+  _badgeCatalog(m) {
+    return [
+      { id: "first", name: "初来乍到", desc: "2026 年发出了第一条消息", condition: "今年至少有 1 条消息", got: m.messages > 0 },
+      { id: "night", name: "夜行穿越者", desc: "凌晨 0–6 点消息占比超过 20%", condition: "凌晨 0–6 点消息占比 ≥ 20%", got: m.nightShare >= 0.2 },
+      { id: "swiper", name: "世界线编织者", desc: "重选世界线达到 100 次", condition: "累计重选世界线 ≥ 100 次", got: m.swipes >= 100 },
+      { id: "swiper2", name: "重抽狂魔", desc: "重选世界线达到 500 次", condition: "累计重选世界线 ≥ 500 次", got: m.swipes >= 500 },
+      { id: "models", name: "造物主收藏家", desc: "使用过 3 种以上模型", condition: "使用过 ≥ 3 种不同模型", got: m.modelsUsed >= 3 },
+      { id: "words", name: "万字长篇", desc: "输入与生成合计超过 10 万字", condition: "输入与生成合计 ≥ 100,000 字", got: m.totalChars >= 100000 },
+      { id: "group", name: "群聊导演", desc: "在群聊中留下过足迹", condition: "群聊消息 ≥ 1 条", got: m.groupMessages > 0 },
+      { id: "streak", name: "全勤穿越者", desc: "连续活跃 30 天以上", condition: "最长连续活跃 ≥ 30 天", got: m.maxStreak >= 30 },
+      { id: "days", name: "常驻居民", desc: "一年中活跃 100 天以上", condition: "年度活跃天数 ≥ 100 天", got: m.activeDays >= 100 },
+      { id: "loyal", name: "长情之人", desc: "一半以上消息给了同一个角色卡", condition: "最活跃角色卡消息占比 ≥ 50%", got: m.topCharShare >= 0.5 },
+      { id: "collector", name: "世界收藏家", desc: "与 10 个以上角色卡对话过", condition: "年度内对话角色卡 ≥ 10 个", got: m.charCount >= 10 },
+      { id: "cache", name: "能量回收师", desc: "缓存命中率超过 30%", condition: "prompt cache 命中率 ≥ 30%（仅 TT 记录）", got: m.cacheRate >= 0.3 },
+      { id: "slow", name: "慢工出细活", desc: "平均生成耗时超过 30 秒", condition: "平均生成耗时 ≥ 30 秒", got: m.avgDuration >= 30000 },
+      { id: "thinker", name: "内心戏大师", desc: "模型的思考字数超过 5 万字", condition: "模型思考字数 ≥ 50,000 字", got: m.reasoningChars >= 50000 },
+      { id: "sessions", name: "多线叙事者", desc: "同时推进 20 条以上会话", condition: "年度内有消息的会话数 ≥ 20 个", got: m.sessions >= 20 }
+    ];
+  }
+
   _buildBadges(m) {
-    const out = [];
-    const add = (id, name, desc) => out.push({ id, name, desc });
-    if (m.messages > 0) add("first", "初来乍到", "2026 年发出了第一条消息");
-    if (m.nightShare >= 0.2) add("night", "夜行穿越者", "凌晨 0–6 点消息占比超过 20%");
-    if (m.swipes >= 100) add("swiper", "世界线编织者", "重选世界线达到 100 次");
-    if (m.swipes >= 500) add("swiper2", "重抽狂魔", "重选世界线达到 500 次");
-    if (m.modelsUsed >= 3) add("models", "造物主收藏家", "使用过 3 种以上模型");
-    if (m.totalChars >= 100000) add("words", "万字长篇", "输入与生成合计超过 10 万字");
-    if (m.groupMessages > 0) add("group", "群聊导演", "在群聊中留下过足迹");
-    if (m.maxStreak >= 30) add("streak", "全勤穿越者", "连续活跃 30 天以上");
-    if (m.activeDays >= 100) add("days", "常驻居民", "一年中活跃 100 天以上");
-    if (m.topCharShare >= 0.5) add("loyal", "长情之人", "一半以上消息给了同一个角色卡");
-    if (m.charCount >= 10) add("collector", "世界收藏家", "与 10 个以上角色卡对话过");
-    if (m.cacheRate >= 0.3) add("cache", "能量回收师", "缓存命中率超过 30%");
-    if (m.avgDuration >= 30000) add("slow", "慢工出细活", "平均生成耗时超过 30 秒");
-    if (m.reasoningChars >= 50000) add("thinker", "内心戏大师", "模型的思考字数超过 5 万字");
-    if (m.sessions >= 20) add("sessions", "多线叙事者", "同时推进 20 条以上世界线");
-    return out;
+    return this._badgeCatalog(m).filter((b) => b.got).map((b) => ({ id: b.id, name: b.name, desc: b.desc }));
   }
 }
 

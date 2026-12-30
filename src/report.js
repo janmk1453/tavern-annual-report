@@ -7,7 +7,7 @@ import { buildReport } from "./aggregate.js";
 const YEAR = Number(globalThis.__AR2026_YEAR__) || 2026;
 const CACHE_KEY = "ar2026:report:" + YEAR;
 const CACHE_TTL = 1000 * 60 * 60 * 12;
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 
 let activeOverlay = null;
 let activeKeyHandler = null;
@@ -147,9 +147,11 @@ function render(overlay, report) {
     <div class="ar-bg" aria-hidden="true"></div>
     <div class="ar-frame">
       <header class="ar-top">
-        <div class="ar-brand"><span class="ar-brand-dot"></span><span>2026 · 年度报告</span></div>
+        <div class="ar-brand"><span class="ar-brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.4 11.6h1.5a2.7 2.7 0 0 1 0 5.4h-1.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><rect x="4.6" y="9.4" width="12" height="11.6" rx="2.6" fill="currentColor"/><circle cx="7.6" cy="8" r="2.4" fill="#ffe9c2"/><circle cx="11" cy="6.3" r="2.7" fill="#ffe9c2"/><circle cx="14.5" cy="7.9" r="2.3" fill="#ffe9c2"/><rect x="4.6" y="7.4" width="12" height="4.6" rx="2.3" fill="#ffe9c2"/><path d="M7.5 14h4.4M7.5 17h5.6" fill="none" stroke="#1c1206" stroke-width="1.5" stroke-linecap="round" opacity=".5"/></svg></span><span>2026 · 年度报告</span></div>
         <div class="ar-dots" id="ar-dots"></div>
         <div class="ar-top-actions">
+          <button class="ar-tbtn" id="ar-top-share" title="分享卡片" aria-label="分享卡片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V3.8"/><path d="M7.8 8l4.2-4.2L16.2 8"/><path d="M6.5 11.5H5.6A1.6 1.6 0 0 0 4 13.1v5.3A1.6 1.6 0 0 0 5.6 20h12.8a1.6 1.6 0 0 0 1.6-1.6v-5.3a1.6 1.6 0 0 0-1.6-1.6h-.9"/></svg></button>
+          <i class="ar-tbtn-sep" aria-hidden="true"></i>
           <button class="ar-tbtn" id="ar-refresh" title="重新统计" aria-label="重新统计"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 1 0-2.4 6.4"/><path d="M20.5 4.5v7h-7"/></svg></button>
           <i class="ar-tbtn-sep" aria-hidden="true"></i>
           <button class="ar-tbtn ar-tbtn-close" id="ar-close" title="关闭" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
@@ -285,7 +287,7 @@ function render(overlay, report) {
     if (t.closest("#ar-share-back")) { closeShareEditor(); return; }
     if (t.closest("#ar-save-share")) { if (activeShareEditor) exportShareCard(report, activeShareEditor.state); return; }
     if (t.closest("#ar-reset-share")) { resetShareEditor(); return; }
-    if (t.closest("#ar-share")) { openShareEditor(overlay, report); return; }
+    if (t.closest("#ar-share, #ar-top-share")) { openShareEditor(overlay, report); return; }
     if (t.closest("#ar-finish")) { closeReport(); return; }
   };
 
@@ -541,12 +543,25 @@ function pGroup(r) {
 }
 
 function pBadges(r) {
-  const badges = r.badges.map((b, i) => `<div class="ar-medal" style="--mc:${colorFor(i)}"><i>${BADGE_EMOJI[b.id] || "🏅"}</i><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join("");
+  const catalog = r.badgeCatalog || (r.badges || []).map((b) => ({ ...b, got: true, condition: b.desc }));
+  const identities = r.identityCatalog || [];
+  const gotCount = catalog.filter((b) => b.got).length;
+  const medals = catalog.map((b, i) => `<div class="ar-medal${b.got ? "" : " is-locked"}" style="--mc:${colorFor(i)}"><i>${BADGE_EMOJI[b.id] || "🏅"}</i><b>${esc(b.name)}${b.got ? "" : '<em class="ar-lock">未达成</em>'}</b><span>${esc(b.desc)}</span><small>达成条件：${esc(b.condition || b.desc)}</small></div>`).join("");
+  const idRows = identities.map((x) => `<li class="ar-idrow${x.current ? " is-current" : ""}"><div class="ar-idrow-head"><b>${esc(x.title)}</b>${x.current ? '<em class="ar-now">当前称号</em>' : (x.got ? '<em class="ar-got">已达成</em>' : "")}</div><span>${esc(x.why)}</span><small>达成条件：${esc(x.condition || "")}</small></li>`).join("");
   const milestones = r.milestones.map((m) => `<li><span>第 ${fmtInt(m.count)} 条</span><b>${esc(m.name || "你")}：${esc(m.text)}</b></li>`).join("");
   return pageShell("badges", `
-    <h2 class="ar-h2">你的年度珍宝柜</h2>
-    ${badges ? `<div class="ar-medal-grid">${badges}</div>` : emptyCard("今年的数据还不足以解锁徽章。")}
-    ${milestones ? `<ul class="ar-timeline">${milestones}</ul>` : ""}`);
+    <h2 class="ar-h2">你的年度成就</h2>
+    <p class="ar-lead">今年点亮了 <em>${gotCount}</em> / ${catalog.length} 枚徽章</p>
+    <div class="ar-identity">
+      <span>你的年度称号</span>
+      <b>${esc(r.identity.title)}</b>
+      <em>${esc(r.identity.why)}</em>
+    </div>
+    <div class="ar-subhead">年度成就 <small>${gotCount} / ${catalog.length} 已解锁</small></div>
+    <div class="ar-medal-grid">${medals}</div>
+    ${milestones ? `<ul class="ar-timeline">${milestones}</ul>` : ""}
+    ${idRows ? `<div class="ar-subhead">全部年度称号 <small>按达成得分选出最终称号</small></div><ul class="ar-idlist">${idRows}</ul>` : ""}
+    <p class="ar-note">徽章达成即点亮；年度称号在全部达成项里按得分取最高，同分时取排在前面的称号。</p>`);
 }
 
 function pFinal(r) {
@@ -578,6 +593,7 @@ function buildPages(r) {
 }
 
 const SHARE_FONT = "system-ui, -apple-system, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif";
+const GITHUB_MARK = "M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z";
 
 const SHARE_STATS = [
   { key: "worlds", chip: "世界数", label: "个世界", value: (r) => fmtInt(r.totals.characters) },
@@ -596,6 +612,8 @@ function defaultShareState() {
     keywords: false,
     topWorld: false,
     topModel: false,
+    achievements: false,
+    badgeIds: [],
     closing: true,
     closingText: "2027，世界线继续。",
     stats: { worlds: true, messages: true, swipes: true, sessions: true, days: false, tokens: false }
@@ -652,6 +670,25 @@ function drawShareCard(canvas, r, state) {
   const showKeywords = !!state.keywords && words.length > 0;
   const showTopWorld = !!state.topWorld && !!hero;
   const showTopModel = !!state.topModel && !!topModel;
+  const pickedBadges = (state.achievements && Array.isArray(state.badgeIds)) ? (r.badges || []).filter((b) => state.badgeIds.includes(b.id)) : [];
+  const showAchievements = pickedBadges.length > 0;
+
+  const achRows = [];
+  if (showAchievements) {
+    const pad = 20;
+    const gap = 12;
+    let cur = [];
+    let curW = 0;
+    for (const b of pickedBadges) {
+      const label = (BADGE_EMOJI[b.id] || "🏅") + " " + b.name;
+      ctx.font = "600 30px " + SHARE_FONT;
+      const cw = Math.min(CW, Math.ceil(ctx.measureText(label).width) + pad * 2);
+      if (cur.length && curW + gap + cw > CW) { achRows.push(cur); cur = []; curW = 0; }
+      cur.push({ label, w: cw });
+      curW += (cur.length > 1 ? gap : 0) + cw;
+    }
+    if (cur.length) achRows.push(cur);
+  }
 
   const kwRows = [];
   if (showKeywords) {
@@ -680,7 +717,9 @@ function drawShareCard(canvas, r, state) {
   const modelTop = worldTop + (showTopWorld ? 114 : 0);
   const kwTop = modelTop + (showTopModel ? 114 : 0);
   const kwH = showKeywords ? 56 + kwRows.length * 64 + Math.max(0, kwRows.length - 1) * 14 + 40 : 0;
-  const closingTop = kwTop + kwH;
+  const achTop = kwTop + kwH;
+  const achH = showAchievements ? 56 + achRows.length * 62 + Math.max(0, achRows.length - 1) * 12 + 40 : 0;
+  const closingTop = achTop + achH;
   const H = Math.max(1350, closingTop + (state.closing ? 200 : 0) + 60);
 
   canvas.width = W;
@@ -820,6 +859,28 @@ function drawShareCard(canvas, r, state) {
       chipTop += 64 + 14;
     }
   }
+  if (showAchievements) {
+    ctx.fillStyle = "#f0c98a";
+    ctx.font = "30px " + SHARE_FONT;
+    ctx.fillText("年度成就", M, achTop + 34);
+    let chipTop = achTop + 56;
+    for (const rowItems of achRows) {
+      let x = M;
+      for (const it of rowItems) {
+        roundRectPath(ctx, x, chipTop, it.w, 62, 31);
+        ctx.fillStyle = "rgba(255,196,92,0.10)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,196,92,0.34)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = "600 30px " + SHARE_FONT;
+        ctx.fillStyle = "#ffe3b8";
+        ctx.fillText(it.label, x + 20, chipTop + 41);
+        x += it.w + 12;
+      }
+      chipTop += 62 + 12;
+    }
+  }
   if (state.closing) {
     const l1 = "这一年，你在 " + fmtInt(t.characters) + " 个世界里活过。";
     fitCanvasText(ctx, l1, CW, "400", 44, 28);
@@ -830,9 +891,24 @@ function drawShareCard(canvas, r, state) {
     ctx.fillStyle = "#34d399";
     ctx.fillText(l2, M, closingTop + 170);
   }
+  const footText = r.year + ".SillyTavern/TauriTavern.年度报告.tavern-annual-report";
+  const ghSize = 30;
+  const ghGap = 10;
+  let footSize = 24;
+  ctx.font = footSize + "px " + SHARE_FONT;
+  while (footSize > 16 && ctx.measureText(footText).width + ghGap + ghSize > CW) {
+    footSize -= 1;
+    ctx.font = footSize + "px " + SHARE_FONT;
+  }
+  const footW = ctx.measureText(footText).width;
   ctx.fillStyle = "#8a8478";
-  ctx.font = "24px " + SHARE_FONT;
-  ctx.fillText(r.year + " · SillyTavern / TauriTavern · 年度报告 · 本地生成", M, H - 40);
+  ctx.fillText(footText, M, H - 40);
+  ctx.save();
+  ctx.translate(M + footW + ghGap, H - 40 - 23);
+  ctx.scale(ghSize / 16, ghSize / 16);
+  ctx.fillStyle = "#8a8478";
+  ctx.fill(new Path2D(GITHUB_MARK));
+  ctx.restore();
 }
 
 function exportShareCard(r, state) {
@@ -855,6 +931,7 @@ function shareEditorHtml(r) {
   const hasKeywords = !!(r.words && r.words.length);
   const hasWorld = !!(r.characters && r.characters[0]);
   const hasModel = !!(r.models && r.models[0]);
+  const hasBadges = !!(r.badges && r.badges.length);
   const row = (key, title, sub) => `
     <label class="ar-switch">
       <input type="checkbox" data-block="${key}">
@@ -884,6 +961,12 @@ function shareEditorHtml(r) {
             ${hasKeywords ? row("keywords", "年度关键词", "你最高频的 6 个词与次数") : ""}
             ${hasWorld ? row("topWorld", "最亮的世界", "今年最活跃的角色卡") : ""}
             ${hasModel ? row("topModel", "最常用的模型", "今年调用最多的模型") : ""}
+            ${hasBadges ? row("achievements", "年度成就", "选择要展示的成就") : ""}
+            <div class="ar-sh-field" data-field="achievements" hidden>
+              <div class="ar-stat-chips">
+                ${r.badges.map((b) => `<label class="ar-tagcheck"><input type="checkbox" data-badge="${b.id}"><span>${BADGE_EMOJI[b.id] || "🏅"} ${b.name}</span></label>`).join("")}
+              </div>
+            </div>
             ${row("closing", "结尾寄语", "卡片底部的收尾句")}
             <div class="ar-sh-field" data-field="closing">
               <input type="text" class="ar-sh-input" data-text="closingText" maxlength="32" placeholder="2027，世界线继续。" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="结尾寄语">
@@ -919,14 +1002,34 @@ function openShareEditor(overlay, r) {
   const syncFields = () => {
     const closingField = el.querySelector('.ar-sh-field[data-field="closing"]');
     if (closingField) closingField.hidden = !state.closing;
+    const achField = el.querySelector('.ar-sh-field[data-field="achievements"]');
+    if (achField) achField.hidden = !state.achievements;
+  };
+  const syncBadges = () => {
+    el.querySelectorAll("input[data-badge]").forEach((cb) => { cb.checked = Array.isArray(state.badgeIds) && state.badgeIds.includes(cb.dataset.badge); });
   };
   el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
   el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
   el.querySelectorAll("input[data-text]").forEach((inp) => { inp.value = state[inp.dataset.text] || ""; });
+  syncBadges();
+  syncFields();
   el.addEventListener("change", (ev) => {
     const inp = ev.target;
     if (!inp || inp.tagName !== "INPUT") return;
-    if (inp.dataset.block) { state[inp.dataset.block] = inp.checked; syncFields(); }
+    if (inp.dataset.block) {
+      state[inp.dataset.block] = inp.checked;
+      if (inp.dataset.block === "achievements" && inp.checked && (!state.badgeIds || !state.badgeIds.length) && r.badges && r.badges.length) {
+        state.badgeIds = r.badges.map((b) => b.id);
+        syncBadges();
+      }
+      syncFields();
+    }
+    else if (inp.dataset.badge) {
+      if (!Array.isArray(state.badgeIds)) state.badgeIds = [];
+      const id = inp.dataset.badge;
+      if (inp.checked) { if (!state.badgeIds.includes(id)) state.badgeIds.push(id); }
+      else state.badgeIds = state.badgeIds.filter((x) => x !== id);
+    }
     else if (inp.dataset.stat) state.stats[inp.dataset.stat] = inp.checked;
     else if (inp.dataset.text) state[inp.dataset.text] = inp.value;
     redraw();
@@ -957,11 +1060,13 @@ function resetShareEditor() {
   if (!activeShareEditor) return;
   const { el, state, redraw, syncFields } = activeShareEditor;
   const def = defaultShareState();
-  for (const k of ["identity", "author", "authorName", "keywords", "topWorld", "topModel", "closing", "closingText"]) state[k] = def[k];
+  for (const k of ["identity", "author", "authorName", "keywords", "topWorld", "topModel", "achievements", "closing", "closingText"]) state[k] = def[k];
+  state.badgeIds = [...def.badgeIds];
   state.stats = { ...def.stats };
   el.querySelectorAll("input[data-block]").forEach((cb) => { cb.checked = !!state[cb.dataset.block]; });
   el.querySelectorAll("input[data-stat]").forEach((cb) => { cb.checked = !!(state.stats && state.stats[cb.dataset.stat]); });
   el.querySelectorAll("input[data-text]").forEach((inp) => { inp.value = state[inp.dataset.text] || ""; });
+  el.querySelectorAll("input[data-badge]").forEach((cb) => { cb.checked = false; });
   syncFields();
   redraw();
 }

@@ -95,12 +95,19 @@ body.ar2026-lock { overflow: hidden !important; }
   color: var(--ar-ink-dim);
   white-space: nowrap;
 }
-#ar2026-overlay .ar-brand-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #a78bfa, #5eead4);
-  box-shadow: 0 0 12px rgba(167, 139, 250, 0.9);
+#ar2026-overlay .ar-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: #ffb347;
+  filter: drop-shadow(0 0 6px rgba(255, 179, 71, 0.55));
+}
+#ar2026-overlay .ar-brand-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 #ar2026-overlay .ar-dots {
   display: flex;
@@ -859,7 +866,7 @@ body.ar2026-lock { overflow: hidden !important; }
   pointer-events: none;
 }
 #ar2026-overlay .ar-top > * { pointer-events: auto; }
-#ar2026-overlay .ar-brand-dot { background: linear-gradient(135deg, #ffb347, #ff6b6b); box-shadow: 0 0 12px rgba(255, 179, 71, 0.9); }
+#ar2026-overlay .ar-brand-icon { color: #ffb347; }
 #ar2026-overlay .ar-dot.is-on { background: linear-gradient(90deg, #ffb347, #34d399); }
 #ar2026-overlay .ar-top-actions {
   display: flex;
@@ -1187,4 +1194,22 @@ body.ar2026-lock { overflow: hidden !important; }
   color: var(--ar-ink-faint);
   text-wrap: pretty;
 }
+
+/* ===== 年度成就页：全部成就与称号目录 ===== */
+#ar2026-overlay .ar-subhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--ar-ink); letter-spacing: 0.03em; }
+#ar2026-overlay .ar-subhead small { font-size: 11.5px; font-weight: 500; color: var(--ar-ink-faint); }
+#ar2026-overlay .ar-medal small { position: relative; font-size: 10.5px; line-height: 1.5; color: var(--ar-ink-faint); }
+#ar2026-overlay .ar-medal.is-locked { opacity: 0.55; filter: saturate(0.45); }
+#ar2026-overlay .ar-medal.is-locked::after { opacity: 0.18; }
+#ar2026-overlay .ar-lock { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-style: normal; font-size: 10px; font-weight: 600; color: var(--ar-ink-faint); background: rgba(255, 255, 255, 0.08); vertical-align: 1px; }
+#ar2026-overlay .ar-idlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#ar2026-overlay .ar-idrow { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); }
+#ar2026-overlay .ar-idrow.is-current { background: linear-gradient(135deg, rgba(255, 179, 71, 0.16), rgba(255, 107, 107, 0.08)); border-color: rgba(255, 179, 71, 0.45); }
+#ar2026-overlay .ar-idrow-head { display: flex; align-items: center; gap: 8px; }
+#ar2026-overlay .ar-idrow-head b { font-size: 14px; }
+#ar2026-overlay .ar-idrow-head em { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; }
+#ar2026-overlay .ar-idrow-head .ar-now { color: #1c1206; background: linear-gradient(135deg, #ffcf87, #ffb347); }
+#ar2026-overlay .ar-idrow-head .ar-got { color: var(--ar-ink-dim); background: rgba(255, 255, 255, 0.08); }
+#ar2026-overlay .ar-idrow span { font-size: 12px; color: var(--ar-ink-dim); }
+#ar2026-overlay .ar-idrow small { font-size: 11px; color: var(--ar-ink-faint); }
 
