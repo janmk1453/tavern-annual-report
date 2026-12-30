@@ -7,7 +7,7 @@ import { buildReport } from "./aggregate.js";
 const YEAR = Number(globalThis.__AR2026_YEAR__) || 2026;
 const CACHE_KEY = "ar2026:report:" + YEAR;
 const CACHE_TTL = 1000 * 60 * 60 * 12;
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 
 let activeOverlay = null;
 let activeKeyHandler = null;
@@ -110,7 +110,7 @@ async function runReport(overlay, force) {
   }
   try {
     const report = await buildReport(YEAR, { onProgress: (p, label) => updateProgress(overlay, p, label) });
-    writeCache(report);
+    if (report && report.totals && report.totals.messages) writeCache(report);
     if (!document.body.contains(overlay)) return;
     render(overlay, report);
   } catch (e) {
@@ -422,7 +422,7 @@ function pSpeed(r) {
   const t = r.totals;
   const avg = t.durationCount ? t.durationMs / t.durationCount : 0;
   const ttft = t.ttftCount ? t.ttftMs / t.ttftCount : 0;
-  const outPerSec = t.durationMs > 0 ? (t.charChars / (t.durationMs / 1000)) : 0;
+  const outPerSec = t.durationMs > 0 ? ((t.durationChars || t.charChars) / (t.durationMs / 1000)) : 0;
   return pageShell("speed", `
     <div class="ar-kicker">P6 · 世界启动速度</div>
     <h2 class="ar-h2">世界载入，共用了 <em>${fmtHours(t.durationMs)}</em></h2>
@@ -433,7 +433,7 @@ function pSpeed(r) {
       r.slowest ? "最慢 " + fmtDuration(r.slowest.dur) : "",
       ttft ? "首字延迟 " + fmtDuration(ttft) : ""
     ])}
-    <p class="ar-lead">${fmtInt(t.durationCount)} 次生成被计时。以上为「角色回复总字数 ÷ 生成总耗时」的平均输出速度，未扣除等待首字的时间。</p>`);
+    <p class="ar-lead">${fmtInt(t.durationCount)} 次生成被计时。以上为「被计时的回复总字数 ÷ 生成总耗时」的平均输出速度，未扣除等待首字的时间。</p>`);
 }
 
 function pMemory(r) {

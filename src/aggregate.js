@@ -37,7 +37,7 @@ export class Aggregator {
     this.totals = {
       messages: 0, userMessages: 0, charMessages: 0, systemMessages: 0,
       userChars: 0, charChars: 0,
-      durationMs: 0, durationCount: 0,
+      durationMs: 0, durationCount: 0, durationChars: 0,
       tokens: 0, tokenMessages: 0,
       promptTokens: 0, cachedTokens: 0, cacheMessages: 0,
       reasoningChars: 0, reasoningCount: 0,
@@ -205,6 +205,7 @@ export class Aggregator {
       dur = gf - gs;
       t.durationMs += dur;
       t.durationCount++;
+      t.durationChars += chars;
       const rec = { dur, ts, name: owner ? owner.name : String(m.name || "") };
       if (!this._fastest || dur < this._fastest.dur) this._fastest = rec;
       if (!this._slowest || dur > this._slowest.dur) this._slowest = rec;
@@ -543,7 +544,8 @@ export async function buildReport(year, opts = {}) {
       try {
         const chats = await listCharacterChats(avatar);
         for (const info of chats) {
-          const fileName = info && (info.file_name || info.file_id || "");
+          const rawName = info && (info.file_id || info.file_name || "");
+          const fileName = String(rawName || "").replace(/\.jsonl$/i, "");
           if (!fileName) continue;
           const lastTs = parseDate(info.last_mes || info.last_message_date);
           if (lastTs != null && lastTs < agg.yearStart) { chatFilesSkipped++; continue; }

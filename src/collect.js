@@ -62,12 +62,17 @@ export async function listCharacterChats(avatar) {
 }
 
 export async function getChat(avatar, fileName) {
-  try {
-    const data = await apiPost("/api/chats/get", { avatar_url: avatar, file_name: fileName });
-    return Array.isArray(data) ? data : [];
-  } catch (e) {
-    return [];
+  const name = String(fileName || "");
+  if (!name) return [];
+  const base = name.replace(/\.jsonl$/i, "");
+  const candidates = base === name ? [name, name + ".jsonl"] : [base, name];
+  for (const file_name of candidates) {
+    try {
+      const data = await apiPost("/api/chats/get", { avatar_url: avatar, file_name });
+      if (Array.isArray(data) && data.length) return data;
+    } catch (e) {}
   }
+  return [];
 }
 
 export async function getGroupChat(id) {
