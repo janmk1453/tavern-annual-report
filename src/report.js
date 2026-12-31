@@ -7,7 +7,7 @@ import { buildReport } from "./aggregate.js";
 const YEAR = Number(globalThis.__AR2026_YEAR__) || 2026;
 const CACHE_KEY = "ar2026:report:" + YEAR;
 const CACHE_TTL = 1000 * 60 * 60 * 12;
-const CACHE_VERSION = 9;
+const CACHE_VERSION = 10;
 
 let activeOverlay = null;
 let activeKeyHandler = null;

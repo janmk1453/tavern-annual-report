@@ -48,7 +48,7 @@ for (let ci = 0; ci < chars.length; ci++) {
         send_date: new Date(ts).toISOString(),
         swipe_id: 0,
         swipes: [],
-        extra: {}
+        extra: isUser ? { isSmallSys: false } : {}
       };
       if (!isUser) {
         const k = Math.floor(R() * 6);
@@ -74,10 +74,11 @@ for (let ci = 0; ci < chars.length; ci++) {
 agg.addGroupChat({ id: "g1", name: "屋顶茶话会", members: ["黄油大世界", "星海旅人", "雾都侦探"], messages: Array.from({ length: 40 }, (_, i) => ({
   name: i % 3 === 0 ? "你" : ["黄油大世界", "星海旅人", "雾都侦探"][i % 3],
   is_user: i % 3 === 0,
+  is_system: false,
   mes: TEXTS[i % TEXTS.length],
   send_date: new Date(2026, 5, 1 + (i % 20), 10, 0, 0).toISOString(),
   swipes: [],
-  extra: {}
+  extra: i % 3 === 0 ? { isSmallSys: false } : {}
 })) });
 
 const report = agg.finish();

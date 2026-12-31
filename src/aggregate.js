@@ -20,6 +20,39 @@ const STOP_EN = new Set(["the", "and", "you", "that", "this", "with", "have", "f
 
 const STOP_CHAR = new Set("的了是我你他她它在和就不有这那也都吗呢吧啊很把被让给还又再着过要会能可么呀哦嗯之其与及以为所等去来说想看时上下里中个们到得地着");
 
+// ——「手打用户消息」判定 ——
+// SillyTavern 的输入框发送路径 sendMessageAsUser（public/script.js）是唯一会给 user 消息
+// 写 extra.isSmallSys=false 的地方，这是手打消息的正面依据；旧逻辑只排除了 is_system /
+// extra.type / isSmallSys=true，挡不住插件直接构造同形消息或改写用户楼层正文。
+// 数据库扩展（shujuku）的剧情推进会把用户消息变成含召回内容的「最终指令」：
+//   · 已有用户楼层：改写 mes 并打 _plot_processed=true（init.ts: userFloor.message.mes = result.finalMessage）；
+//   · 输入框待发：把最终指令写进输入框由酒馆建楼，再给该用户消息挂上 qrf_plot / _qrf_plot_round_id；
+//   · 循环模式：自建用户楼层并打 _qrf_from_planning=true。
+// 记忆类扩展（yuzuki-Memory）的注入消息带 isGaigai* / isYuzuki* / yzm* 等标记。
+// 这些字段随聊天存档落盘，命中任一个都不能把该消息算作用户手打内容。
+const PLUGIN_MESSAGE_KEY_RE = /^(?:_?qrf_|TavernDB_ACU_|yzm|_yzm|isGaigai|isYuzuki|gaigai)/i;
+const PLUGIN_MESSAGE_EXACT_KEYS = new Set([
+  "_plot_processed", "character_profile", "isPhoneMessage", "isMusicMessage", "isVirtualPhoneApiCall"
+]);
+
+function hasPluginMarker(obj) {
+  if (!obj || typeof obj !== "object") return false;
+  for (const key of Object.keys(obj)) {
+    if (!PLUGIN_MESSAGE_EXACT_KEYS.has(key) && !PLUGIN_MESSAGE_KEY_RE.test(key)) continue;
+    const v = obj[key];
+    if (v !== undefined && v !== null && v !== false && v !== "") return true;
+  }
+  return false;
+}
+
+export function isTypedUserMessage(m, extra) {
+  if (!m || m.is_user !== true || m.is_system === true) return false;
+  const ex = (extra && typeof extra === "object") ? extra : (m.extra && typeof m.extra === "object" ? m.extra : null);
+  if (!ex || ex.isSmallSys !== false) return false; // 输入框手动发送的正面依据
+  if (ex.type) return false; // 旁白/评论等 user 侧系统消息
+  return !hasPluginMarker(m) && !hasPluginMarker(ex);
+}
+
 export function parseChatName(fileName) {
   const raw = String(fileName || "").replace(/\.jsonl$/i, "");
   const m = raw.match(/^(.*?)\s*-\s*(\d{4}-\d{1,2}-\d{1,2})@(\d{1,2})h(\d{1,2})m(\d{1,2})s(?:\d+ms)?$/);
@@ -221,9 +254,8 @@ export class Aggregator {
     const text = stripHtml(m.mes);
     const chars = countChars(text);
     const extra = (m.extra && typeof m.extra === "object") ? m.extra : {};
-    // 只有「用户亲手发进聊天」的普通消息才参与词频/表情统计。
-    // 系统、旁白/评论、/send 等命令或插件写入的用户侧消息都会带 is_system、extra.type 或 compact 标记，需要排除。
-    const isTypedUser = isUser && !isSystem && !extra.type && extra.isSmallSys !== true;
+    // 只有「用户在输入框手打发出」的消息才参与用户侧的字数/词频/表情统计。
+    const isTypedUser = isTypedUserMessage(m, extra);
     const swipes = Array.isArray(m.swipes) ? Math.max(0, m.swipes.length - 1) : 0;
     const day = dayKey(ts);
     const d = new Date(ts);

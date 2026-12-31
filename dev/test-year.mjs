@@ -18,7 +18,7 @@ function msg(date, kind, extra = {}) {
     send_date: date.toISOString(),
     swipes: kind === "bot" ? ["a", "b", "c"] : [],
     swipe_id: 0,
-    extra: kind === "bot" ? Object.assign({ model: "model-" + date.getFullYear(), api: "custom", token_count: 100, prompt_cache: { input_tokens: 50, cached_tokens: 25 } }, extra) : {}
+    extra: kind === "bot" ? Object.assign({ model: "model-" + date.getFullYear(), api: "custom", token_count: 100, prompt_cache: { input_tokens: 50, cached_tokens: 25 } }, extra) : Object.assign({ isSmallSys: false }, extra)
   };
 }
 const at = (y, m, d, h = 0, mi = 0, s = 0, ms = 0) => new Date(y, m - 1, d, h, mi, s, ms);
@@ -89,12 +89,12 @@ try { report2026 = agg2.finish(); } finally { Date.now = realNow; }
 eq("2026 年打开与 2027 年打开的消息/字数/token 统计一致", [report2026.totals.messages, report2026.totals.userChars + report2026.totals.charChars, report2026.totals.tokens, report2026.activeDays], [t.messages, t.userChars + t.charChars, t.tokens, report.activeDays]);
 
 // 缓存：旧年缓存跨入 2027 后失效；2027 年生成的缓存仍可复用；12 小时 TTL 继续生效。
-const cache = (atMs, version = 9) => ({ version, at: atMs, report: { totals: { messages: 3 } } });
+const cache = (atMs, version = 10) => ({ version, at: atMs, report: { totals: { messages: 3 } } });
 eq("2026 年内 2 小时前的缓存可用", cacheIsFresh(cache(at(2026, 12, 31, 10).getTime()), at(2026, 12, 31, 12).getTime()), true);
 eq("跨入 2027 时 2026 年生成的缓存失效", cacheIsFresh(cache(at(2026, 12, 31, 23, 30).getTime()), at(2027, 1, 1, 1, 0).getTime()), false);
 eq("2027 年重新生成的缓存可复用", cacheIsFresh(cache(at(2027, 1, 1, 8, 30).getTime()), at(2027, 1, 1, 9, 0).getTime()), true);
 eq("2027 年生成的缓存超过 12 小时仍失效", cacheIsFresh(cache(at(2027, 1, 1, 8).getTime()), at(2027, 1, 1, 21).getTime()), false);
-eq("旧版本缓存不可用", cacheIsFresh(cache(at(2027, 1, 1, 8).getTime(), 8), at(2027, 1, 1, 8, 30).getTime()), false);
+eq("旧版本缓存不可用", cacheIsFresh(cache(at(2027, 1, 1, 8).getTime(), 9), at(2027, 1, 1, 8, 30).getTime()), false);
 
 if (failed) { console.error("year tests FAILED: " + failed); process.exit(1); }
 console.log("year boundary tests passed");
