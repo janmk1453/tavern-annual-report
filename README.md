@@ -2,7 +2,7 @@
 
 把这一年在酒馆里的聊天记录，做成一本可以翻阅的《2026 · 平行世界通行报告》。
 
-<p align="center"><img src="preview/preview-0.png" width="240" alt="封面"> <img src="preview/preview-1.png" width="240" alt="宇宙星图"> <img src="preview/preview-12.png" width="240" alt="片尾"></p>
+
 
 - 独立扩展：不依赖其他扩展（包括 Api-Usage），不读写它的数据。
 - 兼容 SillyTavern（ST）与 TauriTavern（TT）。
